@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>กองนโยบายพัฒนาระบบการเงินภาคประชาชน (1359) · Pico Connect</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+
+  <!-- ==================== 1359.go.th/pfi/ EXACT REPLICA LANDING PAGE ==================== -->
+  <div id="pfi-landing-shell" class="pfi-shell">
+    <header class="pfi-header">
+      <div class="pfi-header-inner">
+        <div class="pfi-top-row">
+          <div class="pfi-brand-wrap">
+            <!-- Official FPO/สศค. Emblem SVG -->
+            <svg class="pfi-emblem" viewBox="0 0 80 68" aria-label="ตราสำนักงานเศรษฐกิจการคลัง">
+              <circle cx="40" cy="34" r="30" fill="#edf4ff" stroke="#0071bc" stroke-width="2.5"/>
+              <path d="M24,44 C28,24 52,24 56,44" fill="none" stroke="#0071bc" stroke-width="3"/>
+              <circle cx="40" cy="24" r="8" fill="#0071bc"/>
+              <text x="40" y="54" text-anchor="middle" fill="#0071bc" font-size="11" font-weight="800">สศค.</text>
+            </svg>
+            <div>
+              <h2 class="pfi-agency-th">กองนโยบายพัฒนาระบบการเงินภาคประชาชน</h2>
+              <div class="pfi-agency-en">Bureau of Financial Inclusion Policy and Development</div>
+            </div>
+          </div>
+
+          <div class="pfi-hours">
+            <strong>เวลาทำการ</strong>
+            วันจันทร์ - วันศุกร์<br/>
+            เวลา 08.30 - 16.30 น.
+          </div>
+
+          <!-- 2 Top-Right Buttons: Left Blue CALL CENTER 1359 + Right Red ร้องเรียนสินเชื่อพิโกไฟแนนซ์ -->
+          <div class="pfi-cta-group">
+            <a class="pfi-callcenter-btn" href="tel:1359" title="โทรสายด่วน 1359">
+              <span class="pfi-cc-top">CALL CENTER</span>
+              <span class="pfi-cc-num">1359</span>
+            </a>
+            <button id="landing-complaint-cta" class="pfi-complaint-btn" onclick="enterPicoApp('home')">
+              <span class="pfi-cmp-top">📢 ร้องเรียนสินเชื่อ</span>
+              <span class="pfi-cmp-sub">พิโกไฟแนนซ์</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Signature 6-column Underline Nav Bar -->
+        <nav class="pfi-nav-row" aria-label="เมนูหลัก 1359">
+          <button class="pfi-nav-link active" onclick="showLanding()">หน้าแรก</button>
+          <button class="pfi-nav-link" onclick="document.getElementById('pfi-about-sec').scrollIntoView({behavior:'smooth'})">เกี่ยวกับหน่วยงาน</button>
+          <button class="pfi-nav-link" onclick="enterPicoApp('home')">บริการประชาชน ⌄</button>
+          <button class="pfi-nav-link" onclick="enterPicoApp('calculator')">คลังความรู้</button>
+          <button class="pfi-nav-link" onclick="enterPicoApp('tracking')">ติดตามเรื่องร้องเรียน</button>
+          <button class="pfi-nav-link" onclick="enterPicoApp('officer')">สำหรับเจ้าหน้าที่ สศค.</button>
+        </nav>
+
+        <!-- Full-width Search Bar -->
+        <div class="pfi-search-wrap">
+          <input id="pfi-search-input" class="pfi-search-input" type="text" placeholder="สืบค้นข้อมูลผู้ประกอบการพิโกไฟแนนซ์ ชื่อบริษัท หรือจังหวัด..." onkeydown="if(event.key==='Enter'){ enterPicoAppWithSearch(this.value); }" />
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero Banner -->
+    <section class="pfi-hero">
+      <div class="pfi-hero-title">สินเชื่อพิโกไฟแนนซ์<br/>และศูนย์รับแจ้งการเงินนอกระบบ 1359</div>
+      <div class="pfi-hero-sub">
+        กู้ในระบบ ถูกกฎหมาย ใกล้บ้านคุณ · ตรวจสอบรายชื่อผู้ได้รับอนุญาต 77 จังหวัด และแจ้งเรื่องร้องเรียนออนไลน์ผ่านระบบ Pico Connect
+      </div>
+      <div class="pfi-hero-emblem-circle">🏛️</div>
+
+      <div class="pfi-slider-arrows">
+        <button type="button" aria-label="ก่อนหน้า" onclick="showToast('แบนเนอร์ประชาสัมพันธ์ สศค. 1359')">←</button>
+        <button type="button" aria-label="ถัดไป" onclick="showToast('แบนเนอร์ประชาสัมพันธ์ สศค. 1359')">→</button>
+      </div>
+    </section>
+
+    <!-- 3 Overlapping White Quick-Link Cards (exact 1359.go.th/pfi/ pattern) -->
+    <div class="pfi-overlap-wrap">
+      <div class="pfi-quick-card" onclick="enterPicoApp('home')">
+        <h3>ตรวจสอบผู้ประกอบการ<br/>แผนที่ 77 จังหวัด</h3>
+        <div class="pfi-arrow-corner">→</div>
+      </div>
+      <div class="pfi-quick-card" onclick="enterPicoApp('complaint')">
+        <h3>แจ้งเรื่องร้องเรียน<br/>พิโกไฟแนนซ์</h3>
+        <div class="pfi-arrow-corner">→</div>
+      </div>
+      <div class="pfi-quick-card" onclick="enterPicoApp('tracking')">
+        <h3>ติดตามสถานะเคส<br/>(Traffy Fondue)</h3>
+        <div class="pfi-arrow-corner">→</div>
+      </div>
+    </div>
+
+    <!-- Section 01-07 (exact 1359.go.th/pfi/ 2-column numbered cards) -->
+    <section id="pfi-about-sec" class="pfi-section">
+      <div class="pfi-split-01">
+        <div>
+          <button class="btn btn-navy" style="font-size:13.5px; padding:9px 16px;" onclick="enterPicoApp('home')">
+            เข้าสู่ระบบ Pico Connect (ฝั่งประชาชน) 🔗
+          </button>
+          <div class="pfi-num-big">01</div>
+          <h2 class="u-h2">บทบาทหน้าที่และการคุ้มครองผู้กู้สินเชื่อพิโกไฟแนนซ์</h2>
+          <p style="font-size:14.5px; color:#333; line-height:1.7;">
+            สำนักงานเศรษฐกิจการคลัง (สศค.) กำกับดูแลผู้ประกอบธุรกิจสินเชื่อรายย่อยระดับจังหวัดภายใต้การกำกับ (พิโกไฟแนนซ์และพิโกพลัส)
+            เพื่อเปิดโอกาสให้ประชาชนเข้าถึงแหล่งเงินทุนในระบบอย่างเป็นธรรม ดอกเบี้ยรวมค่าธรรมเนียมและค่าปรับไม่เกิน <b>36% ต่อปี</b>
+            พร้อมระบบรับเรื่องร้องเรียนและสัญญาณเตือนผู้ประกอบการ <b>Pico Connect</b>
+          </p>
+        </div>
+
+        <div class="pfi-topic-grid">
+          <div class="u-box-bg" onclick="enterPicoApp('home')">
+            <div class="u-num-row"><span>02</span><span>→</span></div>
+            <div class="u-topic-title">ตรวจสอบใบอนุญาตผู้ประกอบการ 77 จังหวัด</div>
+          </div>
+          <div class="u-box-bg" onclick="enterPicoApp('complaint')">
+            <div class="u-num-row"><span>03</span><span>→</span></div>
+            <div class="u-topic-title">แจ้งเรื่องร้องเรียนและแนบหลักฐานออนไลน์</div>
+          </div>
+          <div class="u-box-bg" onclick="enterPicoApp('tracking')">
+            <div class="u-num-row"><span>04</span><span>→</span></div>
+            <div class="u-topic-title">ติดตามสถานะคำร้องและไทม์ไลน์ (Traffy Fondue)</div>
+          </div>
+          <div class="u-box-bg" onclick="enterPicoApp('calculator')">
+            <div class="u-num-row"><span>05</span><span>→</span></div>
+            <div class="u-topic-title">โปรแกรมคำนวณอัตราดอกเบี้ยที่แท้จริง (36%)</div>
+          </div>
+          <div class="u-box-bg" onclick="enterPicoApp('home'); setTimeout(()=>setPublicStatusFilter('suspended', document.querySelector('[data-status=suspended]')), 150)">
+            <div class="u-num-row"><span>06</span><span>→</span></div>
+            <div class="u-topic-title">รายชื่อผู้ประกอบการที่ถูกสั่งพัก / เพิกถอน</div>
+          </div>
+          <div class="u-box-bg" onclick="enterPicoApp('officer')">
+            <div class="u-num-row"><span>07</span><span>→</span></div>
+            <div class="u-topic-title">เข้าสู่ระบบเจ้าหน้าที่ สศค. (Regulator Dashboard)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1359.go.th/pfi/ Footer -->
+    <footer class="pfi-footer">
+      <div class="pfi-footer-inner">
+        <div>
+          <strong style="font-size:17px; color:#0071bc;">กองนโยบายพัฒนาระบบการเงินภาคประชาชน (กพช.)</strong>
+          <p style="font-size:13.5px; margin:8px 0;">
+            สำนักงานเศรษฐกิจการคลัง กระทรวงการคลัง ถนนพระรามที่ 6 แขวงพญาไท เขตพญาไท กรุงเทพมหานคร 10400
+          </p>
+          <div style="font-size:18px; font-weight:700; color:#333;">โทรสายด่วน : 1359</div>
+        </div>
+        <div>
+          <h3>บริการประชาชน</h3>
+          <div style="display:flex; flex-direction:column; gap:6px; font-size:14px;">
+            <a href="#" onclick="enterPicoApp('home'); return false;" style="color:#333; text-decoration:none;">• ตรวจสอบผู้ประกอบการพิโกไฟแนนซ์</a>
+            <a href="#" onclick="enterPicoApp('complaint'); return false;" style="color:#333; text-decoration:none;">• แจ้งเรื่องร้องเรียนพิโกไฟแนนซ์</a>
+            <a href="#" onclick="enterPicoApp('tracking'); return false;" style="color:#333; text-decoration:none;">• ติดตามสถานะคำร้องเรียน</a>
+            <a href="#" onclick="enterPicoApp('calculator'); return false;" style="color:#333; text-decoration:none;">• คำนวณอัตราดอกเบี้ยที่แท้จริง</a>
+          </div>
+        </div>
+        <div>
+          <h3>ติดต่อเรา</h3>
+          <div style="font-size:14px; color:#0071bc; line-height:2;">
+            📞 โทรศัพท์ : 0-2169-7127 ถึง 36<br/>
+            ☎️ Call Center : 1359<br/>
+            ✉️ Email : saraban@fpo.go.th
+          </div>
+        </div>
+      </div>
+      <div class="pfi-copyright">
+        <span>@2022 - Present by Bureau of Financial Inclusion Policy and Development (FPO) · Pico Connect Prototype</span>
+        <span>สายด่วน 1359</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== PICO CONNECT APPLICATION SHELL ==================== -->
+  <div id="pico-app-shell" style="display:none;">
+    <!-- Top Government Bar -->
+    <div class="gov-topbar">
+      <div>
+        กองนโยบายพัฒนาระบบการเงินภาคประชาชน (กพช.) · สำนักงานเศรษฐกิจการคลัง กระทรวงการคลัง ·
+        <a href="#" onclick="showLanding(); return false;">← กลับหน้าหลัก 1359.go.th</a>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <span>วันจันทร์–ศุกร์ เวลา 08.30–16.30 น.</span>
+        <span class="hotline-pill">📞 สายด่วน 1359</span>
+      </div>
+    </div>
+
+    <!-- Main Header -->
+    <header class="main-header">
+      <div class="header-inner">
+        <div class="brand" onclick="switchView('home')">
+          <div class="brand-logo">PC</div>
+          <div>
+            <div class="brand-title">Pico Connect <span style="font-weight:400; font-size:13px; color:#64748B;">· picoconnect.1359.go.th</span></div>
+            <div class="brand-sub">ค้นหาและร้องเรียนผู้ให้บริการสินเชื่อพิโกไฟแนนซ์ / พิโกพลัส ภายใต้การกำกับ สศค.</div>
+          </div>
+        </div>
+
+        <nav class="nav-tabs">
+          <button class="nav-btn" onclick="showLanding()">🏠 หน้าหลัก 1359</button>
+          <button class="nav-btn active" data-view="home" onclick="switchView('home')">🗺️ หน้าประชาชน</button>
+          <button class="nav-btn" data-view="complaint" onclick="switchView('complaint')">📢 แจ้งเรื่องร้องเรียน</button>
+          <button class="nav-btn" data-view="tracking" onclick="switchView('tracking')">🔍 ติดตามสถานะเคส</button>
+          <button class="nav-btn" data-view="calculator" onclick="switchView('calculator')">🧮 คำนวณดอกเบี้ย (1359)</button>
+          <button class="nav-btn officer-tab" data-view="officer" onclick="switchView('officer')">🛡️ เจ้าหน้าที่ สศค. (Dashboard)</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- ==================== VIEW 1: CITIZEN HOMEPAGE ==================== -->
+      <section id="view-home" class="view-section active">
+        <div class="split-grid">
+          <!-- Left: 77-Province Map -->
+          <div class="card map-panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <h2 style="margin:0; font-size:16.5px; color:var(--teal-900);">เลือกจังหวัดของคุณ</h2>
+              <span class="badge badge-teal">77 จังหวัด</span>
+            </div>
+            <div style="font-size:12.5px; color:var(--slate-600); margin-bottom:10px;">
+              พิโกไฟแนนซ์เป็นสินเชื่อระดับจังหวัด กดจุดจังหวัดบนแผนที่เพื่อตรวจสอบรายชื่อผู้ได้รับอนุญาต
+            </div>
+
+            <div class="map-wrap">
+              <div id="map-tooltip" class="map-tooltip"></div>
+              <svg id="thailand-dot-map" class="map-svg" viewBox="0 0 320 540" aria-label="แผนที่ประเทศไทย 77 จังหวัด"></svg>
+              <div class="map-legend">
+                <span><i class="dot-status" style="background:#3256A9; width:8px; height:8px; margin:0;"></i> 77 จังหวัด</span>
+                <span><i class="dot-status" style="background:#02449B; border:2px solid #F59E0B; width:10px; height:10px; margin:0;"></i> นำร่อง</span>
+                <span><i class="dot-status" style="background:#B42318; width:9px; height:9px; margin:0;"></i> เลือกอยู่</span>
+              </div>
+              <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--ink-muted); padding:0 6px;">
+                <span>พิกัดจริงครบ 77 จังหวัด</span>
+                <span id="selected-province-pill" class="badge badge-teal">ศรีสะเกษ</span>
+              </div>
+            </div>
+
+            <div style="margin-top:12px; font-size:12px; font-weight:600; color:var(--slate-600);">จังหวัดนำร่องและจังหวัดยอดนิยม:</div>
+            <div class="pilot-chips" id="quick-province-chips">
+              <button class="pilot-chip active" onclick="selectProvince('sisaket')">⭐ ศรีสะเกษ (นำร่อง)</button>
+              <button class="pilot-chip" onclick="selectProvince('suphan-buri')">⭐ สุพรรณบุรี (นำร่อง)</button>
+              <button class="pilot-chip" onclick="selectProvince('nakhon-ratchasima')">นครราชสีมา</button>
+              <button class="pilot-chip" onclick="selectProvince('bangkok')">กรุงเทพมหานคร</button>
+              <button class="pilot-chip" onclick="selectProvince('chiang-mai')">เชียงใหม่</button>
+              <button class="pilot-chip" onclick="selectProvince('all')">ทุกจังหวัดทั่วประเทศ</button>
+            </div>
+          </div>
+
+          <!-- Center: Licensed Operators Directory -->
+          <div class="card">
+            <div class="section-heading">
+              <span id="dir-heading-title">ผู้ประกอบการที่ได้รับอนุญาต · จ.ศรีสะเกษ</span>
+              <span id="dir-count-badge" style="font-size:13px; background:rgba(255,255,255,0.18); padding:2px 10px; border-radius:999px;">0 ราย</span>
+            </div>
+
+            <div class="dir-toolbar">
+              <div class="search-row">
+                <input id="public-search-input" class="input" type="text" placeholder="ค้นหาชื่อนิติบุคคล, อำเภอ, จังหวัด หรือเลขที่ใบอนุญาต (เช่น พก.33)..." />
+                <button class="btn btn-primary" onclick="loadPublicOperators()">ค้นหา</button>
+              </div>
+              <div class="status-filter-tabs">
+                <button class="status-pill-btn active" data-status="active" onclick="setPublicStatusFilter('active', this)">✅ เปิดดำเนินการ</button>
+                <button class="status-pill-btn warn" data-status="suspended" onclick="setPublicStatusFilter('suspended', this)">⏸️ ถูกสั่งพัก/ระงับ</button>
+                <button class="status-pill-btn danger" data-status="revoked" onclick="setPublicStatusFilter('revoked', this)">⛔ ถูกเพิกถอน</button>
+                <button class="status-pill-btn" data-status="closed" onclick="setPublicStatusFilter('closed', this)">📁 เลิกกิจการแล้ว</button>
+                <button class="status-pill-btn" data-status="all" onclick="setPublicStatusFilter('all', this)">ทั้งหมด</button>
+              </div>
+            </div>
+
+            <div id="public-operator-list" class="operator-list">
+              <div style="text-align:center; padding:30px; color:var(--slate-500);">กำลังโหลดรายชื่อผู้ประกอบการ...</div>
+            </div>
+
+            <div style="margin-top:12px; font-size:12px; color:var(--slate-500); display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; border-top:1px solid var(--slate-100); padding-top:10px;">
+              <span>* แสดงเฉพาะสถานะใบอนุญาตทางการตามทะเบียน 1359.go.th (สีเฝ้าระวังใช้ภายใน สศค. เท่านั้น)</span>
+              <span id="last-updated-label">อัปเดตล่าสุด: -</span>
+            </div>
+          </div>
+
+          <!-- Right: Prominent Complaint CTA Panel -->
+          <div class="card complaint-cta-panel">
+            <div class="section-heading" style="justify-content:center;">ร้องเรียนผู้ประกอบการ</div>
+
+            <div class="cta-box-dashed">
+              <button class="big-red-cta" onclick="openComplaintForm()">
+                <span>📢</span>
+                <span>กดแจ้งเรื่องร้องเรียน</span>
+              </button>
+              <div style="text-align:center; font-size:12px; color:var(--slate-600); margin-top:8px;">
+                แนบหลักฐานออนไลน์ · ยืนยันตัวตน ThaiD หรือกรอกข้อมูลเอง · ได้เลขเคสทันที
+              </div>
+            </div>
+
+            <div style="font-weight:700; font-size:14.5px; color:var(--teal-900);">ร้องเรียนได้เรื่องอะไรบ้าง</div>
+            <div style="font-size:12px; color:var(--slate-500); margin-bottom:6px;">กดที่ประเด็นเพื่อเปิดฟอร์มพร้อมรายการหลักฐานที่ต้องใช้</div>
+            <div class="issue-chips-grid">
+              <button class="issue-chip" onclick="openComplaintForm({issue:'out_of_area'})">ให้บริการนอกพื้นที่</button>
+              <button class="issue-chip" onclick="openComplaintForm({issue:'over_limit'})">เกินวงเงิน</button>
+              <button class="issue-chip" onclick="openComplaintForm({issue:'hidden_fee'})">ค่าธรรมเนียมแฝง</button>
+              <button class="issue-chip" onclick="openComplaintForm({issue:'over_interest'})">ดอกเบี้ยเกินเพดาน</button>
+              <button class="issue-chip" onclick="openComplaintForm({issue:'illegal_collection'})">ทวงถามหนี้ไม่เหมาะสม</button>
+              <button class="issue-chip" onclick="openComplaintForm({issue:'impersonation'})">แอบอ้างบริษัท</button>
+            </div>
+
+            <button class="btn btn-block" style="padding:11px; border-color:var(--teal-800); color:var(--teal-800);" onclick="switchView('tracking')">
+              🔍 ติดตามสถานะคำร้องเดิม (Traffy Fondue)
+            </button>
+
+            <div style="margin-top:14px; padding:11px; background:var(--teal-50); border-radius:8px; font-size:12.5px; color:var(--teal-900);">
+              <b>💡 สิทธิผู้กู้พิโกไฟแนนซ์ (1359.go.th)</b><br/>
+              • ดอกเบี้ย+ค่าธรรมเนียม+ค่าปรับรวมไม่เกิน <b>36% ต่อปี</b><br/>
+              • พิโกไฟแนนซ์กู้ได้ไม่เกิน 50,000 บาท / พิโกพลัสไม่เกิน 100,000 บาท<br/>
+              <a href="#" onclick="switchView('calculator'); return false;" style="color:var(--teal-800); font-weight:600;">ทดลองคำนวณดอกเบี้ยที่แท้จริง →</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: GUIDED COMPLAINT FORM ==================== -->
+      <section id="view-complaint" class="view-section">
+        <div style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h1 style="margin:0; font-size:22px; color:var(--teal-900);">หน้าร้องเรียนผู้ประกอบการ (Guided Complaint)</h1>
+            <div style="font-size:13.5px; color:var(--slate-600);">เลือกประเด็น → แนบหลักฐานตาม Guideline → ยืนยันตัวตน (ThaiD หรือกรอกเอง) → ส่งเรื่องรับเลขเคส</div>
+          </div>
+          <button class="btn" onclick="switchView('home')">← กลับหน้าค้นหา</button>
+        </div>
+
+        <div class="complaint-layout">
+          <!-- Left Form -->
+          <div class="card">
+            <form id="complaint-form" onsubmit="submitComplaint(event)">
+              <div class="form-group">
+                <label class="form-label">1. ประเด็นที่ร้องเรียน <span style="color:var(--danger);">*</span></label>
+                <select id="cmp-issue" class="select" required onchange="renderEvidenceChecklist()"></select>
+                <div id="cmp-issue-custom-wrap" style="display:none; margin-top:8px;">
+                  <input id="cmp-issue-custom" class="input" type="text" placeholder="กรุณาระบุหัวข้อเรื่องร้องเรียนเพิ่มเติม..." />
+                </div>
+                <div id="cmp-legal-note" style="font-size:12.5px; color:var(--teal-800); background:var(--teal-50); padding:8px 10px; border-radius:6px; margin-top:6px;"></div>
+              </div>
+
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                <div class="form-group">
+                  <label class="form-label">จังหวัดที่เกิดเหตุ <span style="color:var(--danger);">*</span></label>
+                  <select id="cmp-province" class="select" onchange="populateComplaintOperators()"></select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">ผู้ประกอบการที่ถูกร้องเรียน</label>
+                  <select id="cmp-operator" class="select" onchange="toggleCustomOperatorInput()"></select>
+                </div>
+              </div>
+
+              <div id="cmp-custom-operator-wrap" class="form-group" style="display:none;">
+                <label class="form-label">ระบุชื่อบริษัท / เพจ / แอป ที่แอบอ้างหรือไม่มีในรายชื่อ</label>
+                <input id="cmp-operator-custom" class="input" type="text" placeholder="เช่น เพจเงินด่วนแอบอ้างชื่อบริษัท..." />
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">รายละเอียดเหตุการณ์ <span style="color:var(--danger);">*</span></label>
+                <textarea id="cmp-description" class="textarea" rows="3" required placeholder="ระบุวันเวลา ยอดเงินกู้ อัตราดอกเบี้ยที่ถูกเรียกเก็บ หรือพฤติการณ์ที่พบ..."></textarea>
+              </div>
+
+              <!-- Step 2: Evidence Upload (REQUIRED *) -->
+              <div class="form-group">
+                <label class="form-label">2. แนบหลักฐาน (รูปภาพ, PDF, ไฟล์เสียง) <span style="color:var(--danger);">*</span></label>
+                <div style="display:flex; gap:8px; margin-bottom:8px; align-items:center; flex-wrap:wrap;">
+                  <select id="cmp-checklist-target" class="select" style="max-width:260px;"></select>
+                  <button type="button" class="btn btn-primary" onclick="document.getElementById('cmp-file-input').click()">📎 เลือกไฟล์แนบ</button>
+                  <input id="cmp-file-input" type="file" accept="image/*,.pdf,audio/*" multiple style="display:none;" onchange="handleEvidenceFiles(this.files)" />
+                </div>
+
+                <div class="upload-dropzone" onclick="document.getElementById('cmp-file-input').click()">
+                  <div style="font-weight:600; color:var(--teal-800);">กดเพื่ออัปโหลด หรือวางไฟล์ที่นี่ (รูปภาพ PDF ไฟล์เสียง) *</div>
+                  <div style="font-size:12px; color:var(--slate-500); margin-top:4px;">จำเป็นต้องแนบอย่างน้อย 1 ไฟล์ (ไม่เกิน 8 MB/ไฟล์) · แนบครบช่วยเพิ่มเกรดหลักฐานเป็นระดับ A</div>
+                </div>
+
+                <div class="checklist-box">
+                  <div style="font-weight:700; font-size:13.5px; color:var(--teal-900); margin-bottom:6px;">หลักฐานที่ต้องแนบสำหรับประเด็นนี้</div>
+                  <div id="cmp-checklist-rows"></div>
+                  <div id="cmp-uploaded-list" style="margin-top:8px;"></div>
+                </div>
+              </div>
+
+              <!-- Step 3: Identity Verification (ThaiD OR Manual Entry below) -->
+              <div class="form-group">
+                <label class="form-label">3. ยืนยันตัวตนผู้ร้องเรียน <span style="color:var(--danger);">*</span></label>
+                <div style="padding:12px 14px; border:1px solid var(--slate-200); border-radius:10px; background:#F8FAFC; margin-bottom:12px;">
+                  <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                    <button type="button" id="thaid-btn" class="btn btn-navy" style="padding:9px 16px;" onclick="openThaiDModal()">
+                      🪪 ยืนยันตัวตนผ่าน ThaiD (ดึงข้อมูลอัตโนมัติ)
+                    </button>
+                    <div id="thaid-status-text" style="font-size:13px; color:var(--slate-600);">
+                      หรือกรอกข้อมูลยืนยันตัวตนด้วยตนเองด้านล่าง
+                    </div>
+                  </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                  <div class="form-group">
+                    <label class="form-label">ชื่อ-นามสกุล <span style="color:var(--danger);">*</span></label>
+                    <input id="cmp-name" class="input" type="text" required placeholder="กรอกชื่อ-นามสกุลผู้ร้องเรียน" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">เลขประจำตัวประชาชน 13 หลัก <span style="color:var(--danger);">*</span></label>
+                    <input id="cmp-national-id" class="input" type="text" required maxlength="17" placeholder="เช่น 1-1008-00123-45-6" />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">เบอร์โทรศัพท์ติดต่อกลับ <span style="color:var(--danger);">*</span></label>
+                  <input id="cmp-phone" class="input" type="text" required placeholder="08x-xxx-xxxx" />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">ที่อยู่ตามทะเบียนบ้าน / บัตรประชาชน <span style="color:var(--danger);">*</span></label>
+                  <input id="cmp-address" class="input" type="text" required placeholder="บ้านเลขที่ หมู่ ซอย ถนน ตำบล/แขวง อำเภอ/เขต จังหวัด รหัสไปรษณีย์" />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">ที่อยู่ที่ทำงาน (ถ้ามี)</label>
+                  <input id="cmp-work-address" class="input" type="text" placeholder="ระบุสถานที่ทำงานหรือที่อยู่ติดต่อได้ในเวลาราชการ (ไม่บังคับ)" />
+                </div>
+              </div>
+
+              <button type="submit" id="cmp-submit-btn" class="btn btn-primary btn-block" style="padding:13px; font-size:16px;">
+                4. ส่งเรื่องร้องเรียนและรับเลขเคส
+              </button>
+            </form>
+          </div>
+
+          <!-- Right Guideline Table -->
+          <div class="card">
+            <h3 style="margin-top:0; color:var(--teal-900); font-size:16.5px;">ตัวอย่าง Guideline หลักฐานรายประเด็น</h3>
+            <table class="guideline-table" id="guideline-ref-table">
+              <thead>
+                <tr>
+                  <th style="width:42%;">ประเด็น</th>
+                  <th>หลักฐานที่ขอ</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <div style="margin-top:14px; font-size:12.5px; color:var(--slate-600); line-height:1.6;">
+              • สามารถเลือกยืนยันตัวตนผ่าน <b>ThaiD</b> เพื่อดึงข้อมูลอัตโนมัติ หรือกรอกเลขบัตรประชาชนและที่อยู่ด้วยตนเอง<br/>
+              • ข้อมูลของท่านจะถูกเก็บรักษาเป็นความลับตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล (PDPA)
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: TRAFFY FONDUE-STYLE CASE TRACKING ==================== -->
+      <section id="view-tracking" class="view-section">
+        <div class="card" style="margin-bottom:18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+              <h1 style="margin:0; font-size:21px; color:var(--teal-900);">ติดตามสถานะคำร้อง (Traffy Fondue Style Tracking)</h1>
+              <div style="font-size:13px; color:var(--slate-600);">ตรวจสอบการ์ดสถานะ ไทม์ไลน์การดำเนินงานของเจ้าหน้าที่ ส่งข้อมูลเพิ่มเติม ประเมินความพึงพอใจ และดูช่องทางติดต่อหน่วยงาน</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input id="track-input" class="input" style="width:230px;" placeholder="เช่น PC-2569-000123" value="PC-2569-000123" />
+              <button class="btn btn-primary" onclick="lookupCase()">ค้นหาเคส</button>
+            </div>
+          </div>
+          <div style="margin-top:10px; font-size:12.5px; color:var(--slate-500);">
+            ทดลองดูเคสตัวอย่าง:
+            <a href="#" onclick="lookupCase('PC-2569-000123'); return false;" style="color:var(--teal-800); font-weight:600; margin-right:10px;">PC-2569-000123 (ดอกเบี้ยเกินเพดาน)</a>
+            <a href="#" onclick="lookupCase('PC-2569-000170'); return false;" style="color:var(--teal-800); font-weight:600; margin-right:10px;">PC-2569-000170 (นอกพื้นที่ จ.ศรีสะเกษ)</a>
+            <a href="#" onclick="lookupCase('PC-2569-000184'); return false;" style="color:var(--teal-800); font-weight:600;">PC-2569-000184 (แอบอ้างบริษัท)</a>
+          </div>
+        </div>
+
+        <div id="tracking-result-area"></div>
+      </section>
+
+      <!-- ==================== VIEW 4: EFFECTIVE INTEREST RATE CALCULATOR ==================== -->
+      <section id="view-calculator" class="view-section">
+        <div class="complaint-layout">
+          <div class="card">
+            <div class="section-heading">
+              <span>🧮 โปรแกรมคำนวณอัตราดอกเบี้ยที่แท้จริง (อ้างอิง 1359.go.th/effectiveRate)</span>
+            </div>
+            <p style="font-size:13.5px; color:var(--slate-600); margin-top:0;">
+              ตรวจสอบว่าสินเชื่อพิโกไฟแนนซ์ที่ท่านกู้คิดดอกเบี้ย รวมค่าปรับ ค่าบริการ และค่าธรรมเนียมใดๆ เกินเพดานกฎหมาย <b>36% ต่อปี</b> (แบบลดต้นลดดอก) หรือไม่
+            </p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+              <div class="form-group">
+                <label class="form-label">วงเงินกู้ตามสัญญา (บาท)</label>
+                <input id="calc-principal" class="input" type="number" value="40000" min="1000" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">ค่าธรรมเนียมที่ถูกหักล่วงหน้า (บาท)</label>
+                <input id="calc-upfront" class="input" type="number" value="4000" min="0" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">ยอดผ่อนชำระต่องวด (บาท)</label>
+                <input id="calc-payment" class="input" type="number" value="4500" min="100" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">จำนวนงวด (เดือน)</label>
+                <input id="calc-months" class="input" type="number" value="12" min="1" max="120" />
+              </div>
+            </div>
+            <button class="btn btn-primary btn-block" style="padding:11px;" onclick="calculateEIR()">คำนวณอัตราดอกเบี้ยที่แท้จริง (EIR)</button>
+          </div>
+
+          <div class="card" id="calc-result-card">
+            <h3 style="margin-top:0; color:var(--teal-900);">ผลการคำนวณเบื้องต้น</h3>
+            <div id="calc-result-body" style="color:var(--slate-600); font-size:14px;">
+              กดปุ่มคำนวณเพื่อตรวจสอบอัตราดอกเบี้ยที่แท้จริงเทียบกับเพดานพิโกไฟแนนซ์ 36% ต่อปี
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5: OFFICER LOGIN + REGULATOR DASHBOARD ==================== -->
+      <section id="view-officer" class="view-section">
+        <!-- Officer Login Gate -->
+        <div id="officer-login-view" class="officer-login-wrap">
+          <div class="officer-login-card">
+            <div style="text-align:center; margin-bottom:18px;">
+              <div style="width:58px; height:58px; border-radius:14px; background:var(--brand); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:26px; margin-bottom:10px; box-shadow:0 6px 16px rgba(2,68,155,0.25);">🛡️</div>
+              <h2 style="margin:0; font-size:20px; color:var(--brand);">เข้าสู่ระบบเจ้าหน้าที่ สศค.</h2>
+              <div style="font-size:13px; color:var(--ink-muted); margin-top:4px;">
+                Regulator Dashboard (ข้อมูลความเสี่ยงและหลักฐานใช้ภายใน สศค. เท่านั้น)
+              </div>
+            </div>
+
+            <form id="officer-login-form" onsubmit="submitOfficerLogin(event)">
+              <div class="form-group">
+                <label class="form-label">ชื่อผู้ใช้งาน (Username)</label>
+                <input id="off-login-user" class="input" type="text" required placeholder="กรอกชื่อผู้ใช้งานเจ้าหน้าที่" value="officer" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">รหัสผ่าน (Password)</label>
+                <input id="off-login-pass" class="input" type="password" required placeholder="กรอกรหัสผ่าน" value="fpo1359" />
+              </div>
+              <div id="off-login-error" style="display:none; color:var(--danger); font-size:13px; font-weight:600; margin-bottom:10px; padding:8px 10px; background:var(--danger-soft); border-radius:6px;"></div>
+              <button type="submit" class="btn btn-primary btn-block" style="padding:11px; font-size:15px;">🔐 เข้าสู่ระบบ Regulator Dashboard</button>
+            </form>
+
+            <div style="margin-top:14px; padding:10px 12px; background:var(--brand-tint); border-radius:8px; font-size:12px; color:var(--brand-dark);">
+              <b>บัญชีสำหรับทดสอบ Prototype:</b><br/>
+              • เจ้าหน้าที่: <code>officer</code> / รหัสผ่าน <code>fpo1359</code><br/>
+              • ผู้บริหาร: <code>admin</code> / รหัสผ่าน <code>1359</code>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dashboard List View (Shown only after Officer Login) -->
+        <div id="officer-list-view" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <div>
+              <h1 style="margin:0; font-size:21px; color:var(--navy-800);">🛡️ หน้าเจ้าหน้าที่ สศค. (Regulator Dashboard)</h1>
+              <div style="font-size:13px; color:var(--slate-600);">เฝ้าระวังผู้ประกอบการ 1,200+ รายทั่วประเทศ · สีสถานะใช้ภายใน สศค. เท่านั้น (คะแนน 0–100 ถ่วงความรุนแรง + Hard Trigger)</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span id="officer-user-badge" class="badge badge-teal" style="padding:6px 12px; font-size:12.5px;">👤 เจ้าหน้าที่ สศค.</span>
+              <button class="btn btn-navy btn-sm" onclick="loadOfficerDashboard()">🔄 รีเฟรชข้อมูล</button>
+              <button class="btn btn-danger btn-sm" onclick="logoutOfficer()">ออกจากระบบ</button>
+            </div>
+          </div>
+
+          <!-- Critical Red Headline Banner -->
+          <div class="critical-banner">
+            <div class="critical-banner-title">
+              <span>🚨 แดง · วิกฤตต้องดำเนินการทันที (Critical Red Headline Banner)</span>
+              <span id="red-banner-count" style="font-size:13px; background:rgba(255,255,255,0.2); padding:3px 10px; border-radius:999px;">0 ราย</span>
+            </div>
+            <div id="critical-red-cards" class="critical-cards"></div>
+          </div>
+
+          <!-- KPI Strip -->
+          <div class="kpi-strip">
+            <div class="kpi-box">
+              <div><div class="kpi-lbl">🔴 แดง (≥ 60 / Hard Trigger)</div><div id="kpi-red" class="kpi-val" style="color:var(--red-600);">0</div></div>
+              <span class="badge badge-red">ตรวจสอบด่วน</span>
+            </div>
+            <div class="kpi-box">
+              <div><div class="kpi-lbl">🟡 เหลือง (30–59)</div><div id="kpi-yellow" class="kpi-val" style="color:var(--amber-600);">0</div></div>
+              <span class="badge badge-amber">ขอเอกสารเพิ่ม</span>
+            </div>
+            <div class="kpi-box">
+              <div><div class="kpi-lbl">🟢 เขียว (&lt; 30)</div><div id="kpi-green" class="kpi-val" style="color:var(--green-600);">0</div></div>
+              <span class="badge badge-green">เฝ้าระวังปกติ</span>
+            </div>
+            <div class="kpi-box">
+              <div><div class="kpi-lbl">⚪ ข้อมูลไม่พอ / เคสทั้งหมด</div><div id="kpi-insuff" class="kpi-val" style="color:var(--slate-700);">0</div></div>
+              <span class="badge badge-slate" id="kpi-complaints-badge">0 เคส</span>
+            </div>
+          </div>
+
+          <!-- Filter & Table Card -->
+          <div class="card">
+            <div style="display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:10px; margin-bottom:14px;">
+              <input id="off-search" class="input" placeholder="ค้นหาชื่อบริษัท / จังหวัด / เลขที่ใบอนุญาต..." oninput="loadOfficerDashboard()" />
+              <select id="off-province" class="select" onchange="loadOfficerDashboard()">
+                <option value="all">ทุกจังหวัด (77 จังหวัด)</option>
+              </select>
+              <select id="off-risk" class="select" onchange="loadOfficerDashboard()">
+                <option value="all">ทุกสถานะไฟ</option>
+                <option value="red">🔴 แดง (วิกฤต)</option>
+                <option value="yellow">🟡 เหลือง (เฝ้าระวัง)</option>
+                <option value="green">🟢 เขียว (ปกติ)</option>
+                <option value="insufficient">⚪ ข้อมูลไม่พอ</option>
+              </select>
+              <select id="off-issue" class="select" onchange="loadOfficerDashboard()">
+                <option value="all">ทุกประเด็นร้องเรียน</option>
+              </select>
+            </div>
+
+            <div style="overflow-x:auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ผู้ประกอบการ</th>
+                    <th>จังหวัด</th>
+                    <th>ประเภท</th>
+                    <th>คะแนน (0–100)</th>
+                    <th>เคส 90 วัน</th>
+                    <th>สถานะ</th>
+                    <th>หลักฐาน</th>
+                  </tr>
+                </thead>
+                <tbody id="officer-table-body"></tbody>
+              </table>
+            </div>
+
+            <div id="unassigned-section" style="margin-top:20px; display:none;">
+              <h3 style="font-size:15px; color:var(--red-700); margin-bottom:8px;">⚠️ คำร้องเรียนกรณีแอบอ้าง / ไม่พบในทะเบียนใบอนุญาต</h3>
+              <div id="unassigned-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Company Evidence Dossier View -->
+        <div id="officer-dossier-view" style="display:none;">
+          <div style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <button class="btn" onclick="closeDossier()">← กลับหน้าทะเบียนผู้ประกอบการ (Regulator Dashboard)</button>
+            <span class="badge badge-slate">เกรดหลักฐาน: A สัญญา/สลิป · B บางส่วน · C ข้อกล่าวหา</span>
+          </div>
+          <div id="dossier-content"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="gov-footer">
+      <div class="gov-footer-inner">
+        <div>
+          <b>Pico Connect Prototype</b> · ออกแบบตามเอกสารต้นแบบระบบรับเรื่องร้องเรียนและสัญญาณเตือนผู้ประกอบการสินเชื่อพิโกไฟแนนซ์<br/>
+          สอดคล้องโครงสร้างข้อมูลทะเบียนผู้ประกอบธุรกิจสินเชื่อพิโกไฟแนนซ์ สำนักงานเศรษฐกิจการคลัง (www.1359.go.th/picodoc/)
+        </div>
+        <div style="text-align:right;">
+          ศูนย์รับแจ้งการเงินนอกระบบ สายด่วน <b>1359</b> · โทร 0-2169-7127 ถึง 36<br/>
+          ข้อมูลตัวอย่างใน Prototype เป็นข้อมูลสมมติเพื่อการสาธิต
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Modal Container -->
+  <div id="modal-backdrop" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-title" style="margin:0; font-size:17px; color:var(--teal-900);"></h3>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/thailand_map.js"></script>
+  <script src="/app.js"></script>
+  <script src="/officer.js"></script>
+</body>
+</html>
