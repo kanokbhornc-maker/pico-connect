@@ -374,7 +374,7 @@
             </div>
 
             <button class="btn btn-block" style="padding:11px; border-color:var(--teal-800); color:var(--teal-800);" onclick="switchView('tracking')">
-              🔍 ติดตามสถานะคำร้องเดิม (Traffy Fondue)
+              🔍 ติดตามสถานะคำร้องเดิม
             </button>
 
             <div style="margin-top:14px; padding:11px; background:var(--teal-50); border-radius:8px; font-size:12.5px; color:var(--teal-900);">
@@ -518,116 +518,33 @@
         </div>
       </section>
 
-      <!-- ==================== VIEW 3: BANGKOK.TRAFFY.IN.TH-STYLE TRACKING & API PROTOTYPE ==================== -->
+      <!-- ==================== VIEW 3: CASE TRACKING & RELATED AGENCIES ==================== -->
       <section id="view-tracking" class="view-section">
-        <!-- Traffy Fondue Style Top Header -->
-        <div class="bkk-traffy-topbar">
-          <div class="bkk-traffy-logo">
-            Traffy<span class="star">*</span> × Pico Connect 1359
-            <span class="badge" style="background:#EEF2FF; color:#1E1B57; font-size:12px;">Open API Prototype</span>
-          </div>
-          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:13px; color:#374151;">
-            <button class="bkk-api-toggle-btn" onclick="toggleTraffyApiPanel()">🔗 จำลองการเชื่อม API กับ Traffy Fondue</button>
-            <button class="btn btn-sm" style="border-color:#1E1B57; color:#1E1B57;" onclick="switchView('complaint')">💬 แจ้งเรื่องร้องเรียนใหม่</button>
-          </div>
-        </div>
-
-        <!-- Single-Line KPI Summary Strip (exact bangkok.traffy.in.th style) -->
-        <div id="bkk-kpi-strip" class="bkk-kpi-line">
-          กำลังโหลดสถิติเรื่องร้องเรียน...
-        </div>
-
-        <!-- Traffy Fondue API Integration Simulator Panel -->
-        <div id="traffy-api-panel" class="traffy-api-panel">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <div class="card" style="margin-bottom:18px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
             <div>
-              <h3 style="margin:0; font-size:16.5px; color:#1E1B57;">🔗 ต้นแบบการเชื่อมโยง API ระหว่าง Pico Connect (สศค. 1359) ↔ Traffy Fondue (สวทช.)</h3>
-              <div style="font-size:12.5px; color:#4B5563;">จำลองการทำงานแบบ 2 ทาง (Bidirectional Webhook / Open API): รับแจ้งจาก LINE @traffyfondue ↔ ประเมินความเสี่ยงบน Regulator Dashboard ↔ แจ้งเตือนสถานะกลับประชาชน</div>
-            </div>
-            <button class="bkk-api-toggle-btn" onclick="triggerTraffyApiSync()">🔄 จำลอง Sync สถานะผ่าน Traffy API ทันที</button>
-          </div>
-
-          <div id="traffy-api-json" class="traffy-code-box">POST https://publicapi.traffy.in.th/team/ticket  (Webhook Ready)
-{
-  "event": "ticket.sync_preview",
-  "source": "pico-connect.1359.go.th",
-  "pico_case_code": "PC-2569-000123",
-  "traffy_ticket_id": "TF-2569-000123",
-  "channel": "LINE OA @traffyfondue & Web 1359",
-  "status": "กำลังดำเนินการ (ชี้แจงข้อเสนอแนะ)",
-  "auto_notify_citizen": true
-}</div>
-
-          <div class="traffy-benefit-grid">
-            <div class="traffy-benefit-card">
-              <b style="color:#1E1B57;">1. เข้าถึงประชาชนผ่าน LINE</b><br/>
-              รับเรื่องพิโกไฟแนนซ์ผ่าน <b>@traffyfondue</b> ที่คนไทยกว่า 1.5 ล้านรายคุ้นเคย พร้อมพิกัด GPS อัตโนมัติ
-            </div>
-            <div class="traffy-benefit-card">
-              <b style="color:#1E1B57;">2. ส่งต่อข้ามหน่วยงานแบบ Real-time</b><br/>
-              เชื่อมศูนย์ดำรงธรรมจังหวัด/ตำรวจท้องที่ที่ใช้งาน Traffy Fondue อยู่แล้วได้ทันที ไม่ต้องกรอกซ้ำ
-            </div>
-            <div class="traffy-benefit-card">
-              <b style="color:#1E1B57;">3. แจ้งเตือนอัตโนมัติ & ประเมินดาว</b><br/>
-              ส่งการ์ดสถานะกลับทาง LINE ทุกครั้งที่ สศค. อัปเดต ลดการโทรถามซ้ำ 1359 พร้อมเก็บคะแนนความพึงพอใจ
-            </div>
-            <div class="traffy-benefit-card">
-              <b style="color:#1E1B57;">4. Heatmap เฝ้าระวังระดับประเทศ</b><br/>
-              ดึงข้อมูลพื้นที่เกิดเหตุเข้า Regulator Dashboard ช่วย สศค. เห็นจุดเสี่ยงการปล่อยกู้นอกจังหวัดทันที
-            </div>
-          </div>
-        </div>
-
-        <!-- Pill Filter Toolbar (exact bangkok.traffy.in.th style) -->
-        <div class="bkk-filter-bar">
-          <div class="bkk-pill-input">
-            <input id="track-input" type="text" placeholder="กรอกคำสำคัญของเรื่องแจ้ง เช่น เลขเคส PC-2569-000123 หรือประเด็น..." value="" onkeydown="if(event.key==='Enter'){ searchTraffyOrCase(); }" />
-            <button type="button" onclick="searchTraffyOrCase()">ค้นหา</button>
-          </div>
-          <select id="traffy-prov-filter" class="bkk-pill-select" onchange="loadTraffyDashboard()">
-            <option value="all">จังหวัดทั้งหมด (77 จังหวัด)</option>
-          </select>
-          <button class="bkk-pill-select" style="background:#5C60A8; color:#fff;" onclick="filterTraffyStatus('all')">ทุกสถานะ</button>
-        </div>
-
-        <!-- 50/50 Split View: Left = Status Map | Right = 6 Oversized Status Pills -->
-        <div class="bkk-split">
-          <div class="bkk-map-box">
-            <div class="bkk-map-toolbar">
-              <span style="font-weight:700; font-size:13.5px; color:#1E1B57;">🗺️ แผนที่จุดแจ้งเรื่องร้องเรียน (77 จังหวัด)</span>
-              <div style="display:flex; gap:6px;">
-                <button class="bkk-map-mode-btn active" id="traffy-mode-marker" onclick="setTraffyMapMode('marker')">Marker</button>
-                <button class="bkk-map-mode-btn" id="traffy-mode-heat" onclick="setTraffyMapMode('heat')">Heatmap</button>
+              <h1 style="margin:0 0 4px; font-size:21px; color:var(--brand);">🔍 ติดตามสถานะเคสเรื่องร้องเรียน</h1>
+              <div style="font-size:13.5px; color:var(--slate-600);">
+                กรอกเลขเคสเพื่อตรวจสอบความคืบหน้า คำแนะนำจากเจ้าหน้าที่ สศค. และช่องทางติดต่อหน่วยงานที่เกี่ยวข้อง
               </div>
             </div>
-            <svg id="traffy-status-map" style="width:100%; max-width:290px; height:auto; display:block; margin:0 auto;" viewBox="0 0 320 540"></svg>
+            <button class="btn btn-sm" style="border-color:var(--brand); color:var(--brand);" onclick="switchView('complaint')">📢 แจ้งเรื่องร้องเรียนใหม่</button>
           </div>
 
-          <div>
-            <div style="display:flex; justify-content:flex-end; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
-              <span class="badge" style="background:#1E1B57; color:#fff; padding:5px 12px;">Open Data 1359</span>
-              <span class="badge" style="background:#1E1B57; color:#fff; padding:5px 12px;">Traffy API Ready</span>
-            </div>
-            <div class="bkk-pills-grid" id="bkk-status-pills">
-              <button class="bkk-stat-pill pill-coral" data-st="pending" onclick="filterTraffyStatus('pending')"><span class="lbl">รอรับเรื่อง</span><span class="val" id="bkk-cnt-pending">0</span></button>
-              <button class="bkk-stat-pill pill-yellow" data-st="in_progress" onclick="filterTraffyStatus('in_progress')"><span class="lbl">ดำเนินการ</span><span class="val" id="bkk-cnt-in_progress">0</span></button>
-              <button class="bkk-stat-pill pill-sky" data-st="forwarded" onclick="filterTraffyStatus('forwarded')"><span class="lbl">ส่งต่อ</span><span class="val" id="bkk-cnt-forwarded">0</span></button>
-              <button class="bkk-stat-pill pill-mint" data-st="done" onclick="filterTraffyStatus('done')"><span class="lbl">เสร็จสิ้น</span><span class="val" id="bkk-cnt-done">0</span></button>
-              <button class="bkk-stat-pill pill-blush" data-st="unsatisfied" onclick="filterTraffyStatus('unsatisfied')"><span class="lbl">👎 ไม่พอใจการแก้ไข</span><span class="val" id="bkk-cnt-unsatisfied">0</span></button>
-              <button class="bkk-stat-pill pill-ice" data-st="satisfied" onclick="filterTraffyStatus('satisfied')"><span class="lbl">👍 พอใจการแก้ไข</span><span class="val" id="bkk-cnt-satisfied">0</span></button>
-              <button class="bkk-stat-pill pill-lav active-filter" data-st="all" onclick="filterTraffyStatus('all')"><span class="lbl">📋 ทั้งหมด</span><span class="val" id="bkk-cnt-all">0 (100%)</span></button>
-            </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <input id="track-input" class="input" style="flex:1; min-width:240px;" type="text" placeholder="กรอกเลขเคส เช่น PC-2569-000123" value="PC-2569-000123" onkeydown="if(event.key==='Enter'){ lookupCase(); }" />
+            <button type="button" class="btn btn-primary" onclick="lookupCase()">🔍 ค้นหาสถานะเคส</button>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:12px; font-size:12.5px; color:var(--slate-600);">
+            <span>ตัวอย่างเลขเคส:</span>
+            <button type="button" class="btn btn-sm" onclick="lookupCase('PC-2569-000123')">PC-2569-000123</button>
+            <button type="button" class="btn btn-sm" onclick="lookupCase('PC-2569-000141')">PC-2569-000141</button>
+            <button type="button" class="btn btn-sm" onclick="lookupCase('PC-2569-000175')">PC-2569-000175</button>
           </div>
         </div>
 
-        <!-- 3-Column Traffy Ticket Feed Grid -->
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <h3 style="margin:0; font-size:16px; color:#1E1B57;">📋 รายการเรื่องร้องเรียนล่าสุด (กดที่การ์ดเพื่อดูไทม์ไลน์และรายละเอียด)</h3>
-          <span id="bkk-feed-count" style="font-size:12.5px; color:#6B7280;">0 รายการ</span>
-        </div>
-        <div id="bkk-ticket-feed" class="bkk-feed-grid"></div>
-
-        <!-- Detailed Ticket Timeline, 5-Star Rating & 4 Agency Contacts -->
+        <!-- Case Status Timeline & Related Agencies Contact Directory -->
         <div id="tracking-result-area"></div>
       </section>
 

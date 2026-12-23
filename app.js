@@ -80,7 +80,6 @@ function switchView(viewName) {
   });
 
   if (viewName === "tracking") {
-    loadTraffyDashboard();
     if (!APP.currentCase) {
       lookupCase("PC-2569-000123");
     }
@@ -230,12 +229,6 @@ function populateComplaintFormMeta() {
   const provSel = document.getElementById("cmp-province");
   const sortedProvs = [...APP.provinces].sort((a, b) => a.name.localeCompare(b.name, "th"));
   provSel.innerHTML = sortedProvs.map(p => `<option value="${p.id}" ${p.id === "sisaket" ? "selected" : ""}>${esc(p.name)}</option>`).join("");
-
-  const traffyProvSel = document.getElementById("traffy-prov-filter");
-  if (traffyProvSel) {
-    traffyProvSel.innerHTML = `<option value="all">จังหวัดทั้งหมด (77 จังหวัด)</option>` +
-      sortedProvs.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("");
-  }
 
   // Guideline Reference Table (Slide 5)
   const tbody = document.querySelector("#guideline-ref-table tbody");
@@ -543,7 +536,7 @@ async function lookupCase(codeOverride) {
       `).join(" ")
     : `<span style="color:var(--slate-500); font-size:13px;">ยังไม่มีไฟล์แนบ</span>`;
 
-  const traffyStatus = data.step >= 5
+  const caseStatus = data.step >= 5
     ? { label: "🟢 เสร็จสิ้น (ปิดเรื่องแล้ว)", cls: "traffy-st-done" }
     : (data.step >= 2
       ? { label: "🔵 กำลังดำเนินการ", cls: "traffy-st-prog" }
@@ -562,28 +555,20 @@ async function lookupCase(codeOverride) {
       `).join("")
     : `<div style="font-size:13px; color:var(--slate-500);">ยังไม่มีประวัติการอัปเดต</div>`;
 
-  const currentRating = data.citizen_rating || 0;
-  const starsHtml = [1, 2, 3, 4, 5].map(n => `
-    <button type="button" class="traffy-star-btn ${n <= currentRating ? "active" : ""}" onclick="selectTraffyStar(${n})" data-star="${n}" aria-label="${n} ดาว">★</button>
-  `).join("");
-
   area.innerHTML = `
     <div class="card">
-      <!-- Traffy Fondue Ticket Card Banner -->
+      <!-- Case Status Banner -->
       <div class="traffy-ticket-banner">
         <div>
-          <div style="font-size:12px; opacity:0.88;">🎫 การ์ดติดตามเรื่องร้องเรียน (Traffy Fondue Style Ticket)</div>
+          <div style="font-size:12px; opacity:0.88;">🎫 สถานะเรื่องร้องเรียน สศค. 1359</div>
           <h2 style="margin:3px 0 4px; font-size:21px; color:#fff;">เลขเคส ${esc(data.case_code)}</h2>
           <div style="font-size:13.5px; opacity:0.95;">
-            ประเด็น: <b>${esc(data.issue_label)}</b> · จ.${esc(data.province_name)} · ผู้ประกอบการ: <b>${esc(data.linked_operator_name || data.operator_name_input)}</b>
+            ประเด็น: <b>${esc(data.issue_label)}</b> · จังหวัด${esc(data.province_name)} · ผู้ประกอบการ: <b>${esc(data.linked_operator_name || data.operator_name_input)}</b>
           </div>
         </div>
         <div style="text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
-          <span class="traffy-status-pill ${traffyStatus.cls}">${traffyStatus.label}</span>
+          <span class="traffy-status-pill ${caseStatus.cls}">${caseStatus.label}</span>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-sm" style="background:rgba(255,255,255,0.16); color:#fff; border-color:rgba(255,255,255,0.4);" onclick="toggleLineNotify('${esc(data.case_code)}', ${data.notify_line ? 0 : 1})">
-              ${data.notify_line ? "🔔 เปิดแจ้งเตือน LINE/SMS แล้ว ✓" : "🔕 เปิดแจ้งเตือนสถานะ (LINE/SMS)"}
-            </button>
             <span class="badge" style="background:rgba(255,255,255,0.2); color:#fff;">${data.thaid_verified ? "🪪 ยืนยัน ThaiD" : "📝 ยืนยันข้อมูลตนเอง"}</span>
           </div>
         </div>
@@ -592,18 +577,18 @@ async function lookupCase(codeOverride) {
       <!-- 5-Step Progress Stepper -->
       <div class="stepper">${stepsHtml}</div>
 
-      <!-- Traffy Fondue 2-Column Layout: Left = Vertical Activity Timeline + Follow-up | Right = Advice + Evidence + 5-Star Rating -->
+      <!-- 2-Column Layout: Left = Timeline + Follow-up | Right = Officer Advice + Evidence -->
       <div class="traffy-layout">
         <div>
-          <h3 style="margin:0 0 8px; font-size:15.5px; color:var(--brand);">🕒 ไทม์ไลน์การดำเนินงาน (Activity Timeline)</h3>
+          <h3 style="margin:0 0 8px; font-size:15.5px; color:var(--brand);">🕒 ประวัติการดำเนินงาน</h3>
           <div class="traffy-timeline">${timelineHtml}</div>
 
           <!-- Citizen Follow-up Box -->
           <div style="margin-top:12px; padding:12px; background:#F8FAFE; border:1px solid var(--border); border-radius:10px;">
             <div style="font-weight:700; font-size:13px; color:var(--brand); margin-bottom:6px;">💬 แจ้งข้อมูลเพิ่มเติมถึงเจ้าหน้าที่ สศค.</div>
             <div style="display:flex; gap:8px;">
-              <input id="traffy-comment-input" class="input" placeholder="พิมพ์ข้อความหรือข้อมูลเพิ่มเติมเกี่ยวกับเคสนี้..." />
-              <button class="btn btn-primary btn-sm" onclick="postTraffyComment('${esc(data.case_code)}')">ส่งข้อความ</button>
+              <input id="case-comment-input" class="input" placeholder="พิมพ์ข้อความหรือข้อมูลเพิ่มเติมเกี่ยวกับเคสนี้..." />
+              <button class="btn btn-primary btn-sm" onclick="postCaseComment('${esc(data.case_code)}')">ส่งข้อความ</button>
             </div>
           </div>
         </div>
@@ -619,17 +604,6 @@ async function lookupCase(codeOverride) {
           <div style="margin-bottom:14px; padding:12px 14px; border:1px solid var(--border); border-radius:10px;">
             <div style="font-size:13px; font-weight:700; color:var(--brand); margin-bottom:6px;">📎 หลักฐานประกอบคำร้อง (${(data.files || []).length} ไฟล์)</div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">${filesHtml}</div>
-          </div>
-
-          <!-- Traffy Fondue 5-Star Satisfaction Rating -->
-          <div style="padding:14px; background:#FFFDF5; border:1px solid #FDE68A; border-radius:10px;">
-            <div style="font-weight:700; font-size:14px; color:#92400E;">⭐ ประเมินความพึงพอใจการให้บริการ (แบบ Traffy Fondue)</div>
-            <div style="font-size:12px; color:var(--ink-muted); margin-top:2px;">คะแนนของท่านช่วยปรับปรุงประสิทธิภาพการรับเรื่องของ สศค.</div>
-            <div id="traffy-stars-wrap" class="traffy-stars" data-selected="${currentRating}">${starsHtml}</div>
-            <input id="traffy-feedback-input" class="input" style="font-size:13px; margin-bottom:8px;" placeholder="ข้อเสนอแนะเพิ่มเติม (ไม่บังคับ)..." value="${esc(data.citizen_feedback || "")}" />
-            <button class="btn btn-primary btn-sm btn-block" onclick="submitTraffyRating('${esc(data.case_code)}')">
-              ${currentRating ? `อัปเดตคะแนนประเมิน (${currentRating}/5 ดาว)` : "ส่งคะแนนประเมินความพึงพอใจ"}
-            </button>
           </div>
         </div>
       </div>
@@ -835,10 +809,9 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
-
-// ==================== TRAFFY FONDUE TRACKING INTERACTIONS ====================
-async function postTraffyComment(caseCode) {
-  const inp = document.getElementById("traffy-comment-input");
+// ==================== CASE FOLLOW-UP COMMENT ====================
+async function postCaseComment(caseCode) {
+  const inp = document.getElementById("case-comment-input");
   const msg = (inp?.value || "").trim();
   if (!msg) {
     showToast("กรุณาพิมพ์ข้อความก่อนส่ง");
@@ -850,236 +823,9 @@ async function postTraffyComment(caseCode) {
     body: JSON.stringify({ message: msg })
   });
   if (res.ok) {
-    showToast("ส่งข้อมูลเพิ่มเติมเข้าสู่ไทม์ไลน์แล้ว");
+    showToast("ส่งข้อมูลเพิ่มเติมเข้าสู่ประวัติการดำเนินงานแล้ว");
     lookupCase(caseCode);
   } else {
     showToast("ส่งข้อความไม่สำเร็จ");
   }
-}
-
-function selectTraffyStar(n) {
-  const wrap = document.getElementById("traffy-stars-wrap");
-  if (!wrap) return;
-  wrap.dataset.selected = String(n);
-  wrap.querySelectorAll(".traffy-star-btn").forEach(btn => {
-    btn.classList.toggle("active", parseInt(btn.dataset.star, 10) <= n);
-  });
-}
-
-async function submitTraffyRating(caseCode) {
-  const wrap = document.getElementById("traffy-stars-wrap");
-  const rating = parseInt(wrap?.dataset.selected || "0", 10);
-  if (!rating) {
-    showToast("กรุณากดเลือกจำนวนดาว (1–5 ดาว) ก่อนส่งประเมิน");
-    return;
-  }
-  const feedback = document.getElementById("traffy-feedback-input")?.value.trim() || "";
-  const res = await fetch(`/api/cases/${encodeURIComponent(caseCode)}/rate`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ rating, feedback })
-  });
-  if (res.ok) {
-    showToast(`ขอบคุณสำหรับการประเมิน ${rating}/5 ดาว`);
-    lookupCase(caseCode);
-  } else {
-    showToast("บันทึกการประเมินไม่สำเร็จ");
-  }
-}
-
-async function toggleLineNotify(caseCode, enabled) {
-  const res = await fetch(`/api/cases/${encodeURIComponent(caseCode)}/notify`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ enabled: Boolean(enabled) })
-  });
-  if (res.ok) {
-    showToast(enabled ? "เปิดรับการแจ้งเตือนสถานะผ่าน LINE/SMS แล้ว" : "ปิดการแจ้งเตือนสถานะแล้ว");
-    lookupCase(caseCode);
-  }
-}
-
-
-// ==================== BANGKOK.TRAFFY.IN.TH STYLE DASHBOARD & API SYNC ====================
-const TRAFFY_UI = {
-  statusFilter: "all",
-  mapMode: "marker",
-  cases: [],
-};
-
-const TRAFFY_BUCKET_META = {
-  pending:     { label: "รอรับเรื่อง", color: "#EF4444", pillBg: "#FEE2E2", pillInk: "#991B1B" },
-  in_progress: { label: "ดำเนินการ", color: "#F59E0B", pillBg: "#FEF3C7", pillInk: "#92400E" },
-  forwarded:   { label: "ส่งต่อ", color: "#3B82F6", pillBg: "#DBEAFE", pillInk: "#1E40AF" },
-  done:        { label: "เสร็จสิ้น", color: "#22C55E", pillBg: "#DCFCE7", pillInk: "#166534" },
-};
-
-function toggleTraffyApiPanel() {
-  const el = document.getElementById("traffy-api-panel");
-  if (!el) return;
-  el.style.display = el.style.display === "none" ? "block" : "none";
-}
-
-function filterTraffyStatus(st) {
-  TRAFFY_UI.statusFilter = st;
-  document.querySelectorAll("#bkk-status-pills .bkk-stat-pill").forEach(btn => {
-    btn.classList.toggle("active-filter", btn.dataset.st === st);
-  });
-  loadTraffyDashboard();
-}
-
-function setTraffyMapMode(mode) {
-  TRAFFY_UI.mapMode = mode;
-  document.getElementById("traffy-mode-marker")?.classList.toggle("active", mode === "marker");
-  document.getElementById("traffy-mode-heat")?.classList.toggle("active", mode === "heat");
-  renderTraffyStatusMap();
-}
-
-function searchTraffyOrCase() {
-  const q = (document.getElementById("track-input")?.value || "").trim();
-  if (/^PC-\d{4}-\d+$/i.test(q)) {
-    lookupCase(q);
-  }
-  loadTraffyDashboard();
-}
-
-async function loadTraffyDashboard() {
-  const q = (document.getElementById("track-input")?.value || "").trim();
-  const province = document.getElementById("traffy-prov-filter")?.value || "all";
-  const params = new URLSearchParams({ status: TRAFFY_UI.statusFilter, province, q });
-  const res = await fetch(`/api/public/cases?${params.toString()}`);
-  if (!res.ok) return;
-  const data = await res.json();
-  TRAFFY_UI.cases = data.cases || [];
-
-  const c = data.counts || {};
-  const tot = Math.max(1, c.total || 0);
-  const pct = n => `${Math.round(((n || 0) / tot) * 100)}%`;
-
-  // Single-line KPI summary strip (exact bangkok.traffy.in.th style)
-  const kpiEl = document.getElementById("bkk-kpi-strip");
-  if (kpiEl) {
-    kpiEl.innerHTML = `
-      <span><b>ธ.ค. 69 สศค. 1359</b> รับแจ้ง <b style="color:#15803D; text-decoration:underline;">${c.total || 0} เรื่อง</b></span>
-      <span>|</span>
-      <span>พอใจการแก้ไข <b>${data.satisfaction_pct}%</b></span>
-      <span>|</span>
-      <span>ปกติรับเรื่องใน <b>2 ชม. 15 น.</b></span>
-      <span>|</span>
-      <span>ปกติตรวจสอบเบื้องต้นใน <b>3 วัน</b></span>
-      <span>|</span>
-      <span style="color:#D97706; font-weight:700;">★★★★★ ${data.avg_rating} <span style="color:#6B7280; font-weight:400;">(${data.rating_count || 0} เรื่อง)</span></span>
-    `;
-  }
-
-  // Update 6 oversized status pills
-  const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
-  setTxt("bkk-cnt-pending", `${c.pending || 0} (${pct(c.pending)})`);
-  setTxt("bkk-cnt-in_progress", `${c.in_progress || 0} (${pct(c.in_progress)})`);
-  setTxt("bkk-cnt-forwarded", `${c.forwarded || 0} (${pct(c.forwarded)})`);
-  setTxt("bkk-cnt-done", `${c.done || 0} (${pct(c.done)})`);
-  setTxt("bkk-cnt-unsatisfied", `${c.unsatisfied || 0}`);
-  setTxt("bkk-cnt-satisfied", `${c.satisfied || 0}`);
-  setTxt("bkk-cnt-all", `${c.total || 0} (100%)`);
-
-  // Render 3-column ticket card feed
-  const feedEl = document.getElementById("bkk-ticket-feed");
-  setTxt("bkk-feed-count", `แสดง ${TRAFFY_UI.cases.length} รายการ`);
-  if (feedEl) {
-    if (!TRAFFY_UI.cases.length) {
-      feedEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:24px; color:#6B7280; background:#fff; border-radius:12px; border:1px solid #E5E7EB;">ไม่พบเรื่องร้องเรียนตามเงื่อนไขที่เลือก</div>`;
-    } else {
-      feedEl.innerHTML = TRAFFY_UI.cases.map(item => {
-        const meta = TRAFFY_BUCKET_META[item.status_bucket] || TRAFFY_BUCKET_META.pending;
-        const isSel = APP.currentCase && APP.currentCase.case_code === item.case_code;
-        const stars = item.citizen_rating ? `<span style="color:#F59E0B; font-size:13px;">${"★".repeat(item.citizen_rating)}</span>` : "";
-        return `
-          <div class="bkk-ticket-card st-${esc(item.status_bucket)} ${isSel ? "selected-card" : ""}" onclick="lookupCase('${esc(item.case_code)}'); document.getElementById('tracking-result-area')?.scrollIntoView({behavior:'smooth'});">
-            <div>
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
-                <b style="color:#1E1B57; font-size:14px;">${esc(item.case_code)}</b>
-                <span class="badge" style="background:${meta.pillBg}; color:${meta.pillInk};">${meta.label}</span>
-              </div>
-              <div style="font-size:12px; color:#6B7280; margin-bottom:6px;">
-                📍 ${esc(item.province_name)} · แจ้ง ${esc(item.created_at)} ${stars}
-              </div>
-              <div style="font-size:13px; color:#1F2937; line-height:1.45; margin-bottom:8px;">
-                ${esc(item.description || "-")}
-              </div>
-              <div style="font-size:12px; color:#4B5563;">
-                <b>ดำเนินการ:</b> ${esc(item.officer_advice || "รอเจ้าหน้าที่ตรวจสอบ")}
-              </div>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #F3F4F6; padding-top:8px;">
-              <span class="badge badge-slate" style="font-size:11.5px;">${esc(item.short_label)}</span>
-              <span style="font-size:12px; color:#5C60A8; font-weight:600;">ดูไทม์ไลน์ →</span>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-  }
-
-  renderTraffyStatusMap();
-}
-
-function renderTraffyStatusMap() {
-  const svg = document.getElementById("traffy-status-map");
-  if (!svg || typeof THAILAND_MAINLAND_GEO === "undefined" || typeof projectGeo !== "function") return;
-
-  const mainlandPath = geoPolyToSvgPath(THAILAND_MAINLAND_GEO);
-  const phuketPath = geoPolyToSvgPath(PHUKET_ISLAND_GEO);
-  const samuiPath = geoPolyToSvgPath(SAMUI_ISLAND_GEO);
-
-  let pinsHtml = "";
-  TRAFFY_UI.cases.forEach((item, idx) => {
-    let lat = item.lat, lng = item.lng;
-    if (!lat || !lng) {
-      const provObj = APP.provinces.find(p => p.name === item.province_name);
-      const geo = provObj && PROVINCE_GEO[provObj.id];
-      if (geo) { lat = geo[0]; lng = geo[1]; }
-    }
-    if (!lat || !lng) return;
-    // Slight deterministic jitter so multiple complaints in same province are both visible
-    const jLat = lat + (((idx % 5) - 2) * 0.08);
-    const jLng = lng + ((((idx * 3) % 5) - 2) * 0.08);
-    const [cx, cy] = projectGeo(jLng, jLat);
-    const meta = TRAFFY_BUCKET_META[item.status_bucket] || TRAFFY_BUCKET_META.pending;
-
-    if (TRAFFY_UI.mapMode === "heat") {
-      pinsHtml += `<circle cx="${cx}" cy="${cy}" r="18" fill="${meta.color}" opacity="0.26" pointer-events="none"></circle>`;
-      pinsHtml += `<circle cx="${cx}" cy="${cy}" r="8" fill="${meta.color}" opacity="0.55" style="cursor:pointer;" onclick="lookupCase('${esc(item.case_code)}')"><title>${esc(item.case_code)} (${esc(item.province_name)})</title></circle>`;
-    } else {
-      pinsHtml += `<circle cx="${cx}" cy="${cy}" r="6.5" fill="${meta.color}" stroke="#FFFFFF" stroke-width="1.8" style="cursor:pointer;" onclick="lookupCase('${esc(item.case_code)}')"><title>${esc(item.case_code)} · ${esc(item.issue_label)} (${esc(item.province_name)})</title></circle>`;
-    }
-  });
-
-  svg.innerHTML = `
-    <path d="${mainlandPath}" fill="#FFFFFF" stroke="#5C60A8" stroke-width="1.5" stroke-linejoin="round" />
-    <path d="${phuketPath}" fill="#FFFFFF" stroke="#5C60A8" stroke-width="1.3" />
-    <path d="${samuiPath}" fill="#FFFFFF" stroke="#5C60A8" stroke-width="1.3" />
-    ${pinsHtml}
-  `;
-}
-
-async function triggerTraffyApiSync() {
-  const code = (APP.currentCase && APP.currentCase.case_code) || "PC-2569-000123";
-  const res = await fetch("/api/traffy/sync", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ case_code: code })
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    showToast(data.error || "ซิงก์ไม่สำเร็จ");
-    return;
-  }
-  const jsonBox = document.getElementById("traffy-api-json");
-  if (jsonBox) {
-    jsonBox.textContent = `HTTP 200 OK · Synced with Traffy Fondue Open API (${data.synced_at})\n` +
-      JSON.stringify(data.webhook_payload, null, 2);
-  }
-  showToast(`ซิงก์สถานะเคส ${code} กับ Traffy Fondue API สำเร็จ!`);
-  lookupCase(code);
-  loadTraffyDashboard();
 }
