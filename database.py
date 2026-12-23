@@ -700,11 +700,8 @@ def compute_operator_risk(op_row, complaints_rows):
     if issue_weights:
         top_issue = max(issue_weights.items(), key=lambda x: x[1])[0]
 
-    # Determine status color
-    if (op_row["data_sufficient"] == 0) and len(complaints_rows) == 0:
-        risk_level = "insufficient"
-        risk_label = "ข้อมูลไม่พอ"
-    elif hard_triggers or total_score >= 60:
+    # Determine status color (3-color system: Red / Yellow / Green)
+    if hard_triggers or total_score >= 60:
         risk_level = "red"
         risk_label = "แดง"
         if total_score < 60:

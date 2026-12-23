@@ -673,6 +673,7 @@
               <div style="font-size:13px; color:var(--slate-600);">เฝ้าระวังผู้ประกอบการ 1,200+ รายทั่วประเทศ · สีสถานะใช้ภายใน สศค. เท่านั้น (คะแนน 0–100 ถ่วงความรุนแรง + Hard Trigger)</div>
             </div>
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span id="kpi-complaints-badge" class="badge badge-slate" style="padding:6px 12px; font-size:12.5px;">0 เคสในระบบ</span>
               <span id="officer-user-badge" class="badge badge-teal" style="padding:6px 12px; font-size:12.5px;">👤 เจ้าหน้าที่ สศค.</span>
               <button class="btn btn-navy btn-sm" onclick="loadOfficerDashboard()">🔄 รีเฟรชข้อมูล</button>
               <button class="btn btn-danger btn-sm" onclick="logoutOfficer()">ออกจากระบบ</button>
@@ -702,10 +703,6 @@
               <div><div class="kpi-lbl">🟢 เขียว (&lt; 30)</div><div id="kpi-green" class="kpi-val" style="color:var(--green-600);">0</div></div>
               <span class="badge badge-green">เฝ้าระวังปกติ</span>
             </div>
-            <div class="kpi-box">
-              <div><div class="kpi-lbl">⚪ ข้อมูลไม่พอ / เคสทั้งหมด</div><div id="kpi-insuff" class="kpi-val" style="color:var(--slate-700);">0</div></div>
-              <span class="badge badge-slate" id="kpi-complaints-badge">0 เคส</span>
-            </div>
           </div>
 
           <!-- Filter & Table Card -->
@@ -720,7 +717,6 @@
                 <option value="red">🔴 แดง (วิกฤต)</option>
                 <option value="yellow">🟡 เหลือง (เฝ้าระวัง)</option>
                 <option value="green">🟢 เขียว (ปกติ)</option>
-                <option value="insufficient">⚪ ข้อมูลไม่พอ</option>
               </select>
               <select id="off-issue" class="select" onchange="loadOfficerDashboard()">
                 <option value="all">ทุกประเด็นร้องเรียน</option>

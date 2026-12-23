@@ -691,7 +691,7 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
                 by_op.setdefault(c["operator_id"], []).append(c)
 
         enriched = []
-        summary = {"red": 0, "yellow": 0, "green": 0, "insufficient": 0, "total_tracked": len(ops), "total_complaints": len(all_complaints)}
+        summary = {"red": 0, "yellow": 0, "green": 0, "total_tracked": len(ops), "total_complaints": len(all_complaints)}
 
         for op in ops:
             op_complaints = by_op.get(op["id"], [])
@@ -715,8 +715,8 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
             }
             enriched.append(item)
 
-        # Sort: Red first, then Yellow, then Green, then Insufficient; highest score first
-        rank = {"red": 0, "yellow": 1, "green": 2, "insufficient": 3}
+        # Sort: Red first, then Yellow, then Green; highest score first
+        rank = {"red": 0, "yellow": 1, "green": 2}
         enriched.sort(key=lambda x: (rank.get(x["risk_level"], 9), -x["total_score"], -x["case_count_90d"]))
 
         red_headline = [x for x in enriched if x["risk_level"] == "red"][:6]

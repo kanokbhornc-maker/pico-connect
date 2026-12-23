@@ -772,12 +772,12 @@ h1, h2, h3, .brand-title, .section-heading, .big-red-cta {
 
 .kpi-strip {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 12px;
   margin-bottom: 16px;
 }
 @media (max-width: 720px) {
-  .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+  .kpi-strip { grid-template-columns: 1fr; }
 }
 .kpi-box {
   background: #fff;

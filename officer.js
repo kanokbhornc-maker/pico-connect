@@ -81,14 +81,12 @@ const RISK_DOT_CLASS = {
   red: "dot-red",
   yellow: "dot-amber",
   green: "dot-green",
-  insufficient: "dot-slate",
 };
 
 const RISK_BADGE_CLASS = {
   red: "badge-red",
   yellow: "badge-amber",
   green: "badge-green",
-  insufficient: "badge-slate",
 };
 
 function populateOfficerFilters() {
@@ -123,8 +121,8 @@ async function loadOfficerDashboard() {
   document.getElementById("kpi-red").textContent = data.summary.red;
   document.getElementById("kpi-yellow").textContent = data.summary.yellow;
   document.getElementById("kpi-green").textContent = data.summary.green;
-  document.getElementById("kpi-insuff").textContent = data.summary.insufficient;
-  document.getElementById("kpi-complaints-badge").textContent = `${data.summary.total_complaints} เคสในระบบ`;
+  const complaintsBadge = document.getElementById("kpi-complaints-badge");
+  if (complaintsBadge) complaintsBadge.textContent = `${data.summary.total_complaints} เคสในระบบ`;
   document.getElementById("red-banner-count").textContent = `พบ ${data.summary.red} ราย (แสดง 3 รายวิกฤตบนสุด)`;
 
   // Critical Red Headline Banner (Slide 7)
@@ -167,7 +165,7 @@ async function loadOfficerDashboard() {
         <td>${esc(op.province_name)}</td>
         <td><span class="badge badge-teal">${esc(op.license_type)}</span></td>
         <td>
-          <b>${op.risk_level === "insufficient" ? "-" : op.total_score}</b>
+          <b>${op.total_score}</b>
           ${op.hard_triggers.length ? `<div style="font-size:11px; color:var(--red-600); font-weight:600;">Hard Trigger</div>` : ""}
         </td>
         <td><b>${op.case_count_90d}</b></td>
@@ -354,7 +352,7 @@ function renderDossier() {
           <div style="width:54px; height:54px; border-radius:50%; background:${colorHex}; flex-shrink:0; box-shadow:0 4px 12px rgba(0,0,0,0.18);"></div>
           <div>
             <div style="font-size:21px; font-weight:700; color:${colorHex};">
-              ${esc(risk.risk_label)} · คะแนน ${risk.risk_level === "insufficient" ? "-" : risk.total_score}
+              ${esc(risk.risk_label)} · คะแนน ${risk.total_score}
             </div>
             <div style="font-size:12px; color:var(--slate-500);">คะแนนความเสี่ยง 0–100 (ใช้ภายใน สศค.)</div>
           </div>
