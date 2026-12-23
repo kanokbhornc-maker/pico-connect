@@ -46,100 +46,115 @@
           </div>
         </div>
 
-        <!-- Signature 6-column Underline Nav Bar -->
+        <!-- Signature 6-column Underline Nav Bar (exact 1359.go.th/pfi/) -->
         <nav class="pfi-nav-row" aria-label="เมนูหลัก 1359">
           <button class="pfi-nav-link active" onclick="showLanding()">หน้าแรก</button>
           <button class="pfi-nav-link" onclick="document.getElementById('pfi-about-sec').scrollIntoView({behavior:'smooth'})">เกี่ยวกับหน่วยงาน</button>
           <button class="pfi-nav-link" onclick="enterPicoApp('home')">บริการประชาชน ⌄</button>
-          <button class="pfi-nav-link" onclick="enterPicoApp('calculator')">คลังความรู้</button>
-          <button class="pfi-nav-link" onclick="enterPicoApp('tracking')">ติดตามเรื่องร้องเรียน</button>
-          <button class="pfi-nav-link" onclick="enterPicoApp('officer')">สำหรับเจ้าหน้าที่ สศค.</button>
+          <button class="pfi-nav-link" onclick="document.getElementById('pfi-doc-sec').scrollIntoView({behavior:'smooth'})">คลังความรู้</button>
+          <button class="pfi-nav-link" onclick="document.getElementById('pfi-about-sec').scrollIntoView({behavior:'smooth'})">ข่าวสาร/กิจกรรม กพช.</button>
+          <button class="pfi-nav-link" onclick="document.getElementById('pfi-footer-sec').scrollIntoView({behavior:'smooth'})">ติดต่อเรา</button>
         </nav>
 
         <!-- Full-width Search Bar -->
         <div class="pfi-search-wrap">
-          <input id="pfi-search-input" class="pfi-search-input" type="text" placeholder="สืบค้นข้อมูลผู้ประกอบการพิโกไฟแนนซ์ ชื่อบริษัท หรือจังหวัด..." onkeydown="if(event.key==='Enter'){ enterPicoAppWithSearch(this.value); }" />
+          <input id="pfi-search-input" class="pfi-search-input" type="text" placeholder="สืบค้นข้อมูล" onkeydown="if(event.key==='Enter'){ enterPicoAppWithSearch(this.value); }" />
         </div>
       </div>
     </header>
 
-    <!-- Hero Banner -->
+    <!-- Hero Banner (exact 1359.go.th/pfi/ content) -->
     <section class="pfi-hero">
-      <div class="pfi-hero-title">สินเชื่อพิโกไฟแนนซ์<br/>และศูนย์รับแจ้งการเงินนอกระบบ 1359</div>
-      <div class="pfi-hero-sub">
-        กู้ในระบบ ถูกกฎหมาย ใกล้บ้านคุณ · ตรวจสอบรายชื่อผู้ได้รับอนุญาต 77 จังหวัด และแจ้งเรื่องร้องเรียนออนไลน์ผ่านระบบ Pico Connect
-      </div>
+      <div class="pfi-hero-title">สถาบันการเงิน<br/>ประชาชน</div>
       <div class="pfi-hero-emblem-circle">🏛️</div>
 
       <div class="pfi-slider-arrows">
-        <button type="button" aria-label="ก่อนหน้า" onclick="showToast('แบนเนอร์ประชาสัมพันธ์ สศค. 1359')">←</button>
-        <button type="button" aria-label="ถัดไป" onclick="showToast('แบนเนอร์ประชาสัมพันธ์ สศค. 1359')">→</button>
+        <button type="button" aria-label="ก่อนหน้า" onclick="showToast('แบนเนอร์สถาบันการเงินประชาชน 1359.go.th/pfi/')">←</button>
+        <button type="button" aria-label="ถัดไป" onclick="showToast('แบนเนอร์สถาบันการเงินประชาชน 1359.go.th/pfi/')">→</button>
       </div>
     </section>
 
-    <!-- 3 Overlapping White Quick-Link Cards (exact 1359.go.th/pfi/ pattern) -->
+    <!-- 3 Overlapping White Quick-Link Cards (exact 1359.go.th/pfi/ content) -->
     <div class="pfi-overlap-wrap">
-      <div class="pfi-quick-card" onclick="enterPicoApp('home')">
-        <h3>ตรวจสอบผู้ประกอบการ<br/>แผนที่ 77 จังหวัด</h3>
+      <div class="pfi-quick-card" onclick="document.getElementById('pfi-about-sec').scrollIntoView({behavior:'smooth'})">
+        <h3>ข้อมูลสถาบัน<br/>การเงิน<br/>ประชาชน / สถิติ</h3>
         <div class="pfi-arrow-corner">→</div>
       </div>
-      <div class="pfi-quick-card" onclick="enterPicoApp('complaint')">
-        <h3>แจ้งเรื่องร้องเรียน<br/>พิโกไฟแนนซ์</h3>
+      <div class="pfi-quick-card" onclick="document.getElementById('pfi-doc-sec').scrollIntoView({behavior:'smooth'})">
+        <h3>เอกสารที่<br/>เกี่ยวข้อง</h3>
         <div class="pfi-arrow-corner">→</div>
       </div>
-      <div class="pfi-quick-card" onclick="enterPicoApp('tracking')">
-        <h3>ติดตามสถานะเคส<br/>(Traffy Fondue)</h3>
+      <div class="pfi-quick-card" onclick="window.open('https://www.1359.go.th/pfi/', '_blank')">
+        <h3>เว็บไซต์<br/>สถาบันการ<br/>เงินประชาชน</h3>
         <div class="pfi-arrow-corner">→</div>
       </div>
     </div>
 
-    <!-- Section 01-07 (exact 1359.go.th/pfi/ 2-column numbered cards) -->
+    <!-- Section 01-08 (exact 1359.go.th/pfi/ 2-column numbered cards) -->
     <section id="pfi-about-sec" class="pfi-section">
       <div class="pfi-split-01">
         <div>
-          <button class="btn btn-navy" style="font-size:13.5px; padding:9px 16px;" onclick="enterPicoApp('home')">
-            เข้าสู่ระบบ Pico Connect (ฝั่งประชาชน) 🔗
-          </button>
+          <a class="btn btn-navy" style="font-size:13.5px; padding:9px 16px; text-decoration:none;" href="https://www.1359.go.th/pfi/" target="_blank" rel="noopener">
+            เว็บไซต์สถาบันการเงินประชาชน 🔗
+          </a>
           <div class="pfi-num-big">01</div>
-          <h2 class="u-h2">บทบาทหน้าที่และการคุ้มครองผู้กู้สินเชื่อพิโกไฟแนนซ์</h2>
+          <h2 class="u-h2">บทบาทหน้าที่ของสถาบันการเงินประชาชน</h2>
           <p style="font-size:14.5px; color:#333; line-height:1.7;">
-            สำนักงานเศรษฐกิจการคลัง (สศค.) กำกับดูแลผู้ประกอบธุรกิจสินเชื่อรายย่อยระดับจังหวัดภายใต้การกำกับ (พิโกไฟแนนซ์และพิโกพลัส)
-            เพื่อเปิดโอกาสให้ประชาชนเข้าถึงแหล่งเงินทุนในระบบอย่างเป็นธรรม ดอกเบี้ยรวมค่าธรรมเนียมและค่าปรับไม่เกิน <b>36% ต่อปี</b>
-            พร้อมระบบรับเรื่องร้องเรียนและสัญญาณเตือนผู้ประกอบการ <b>Pico Connect</b>
+            สถาบันการเงินประชาชนจัดตั้งขึ้นตามพระราชบัญญัติสถาบันการเงินประชาชน พ.ศ. 2562
+            เพื่อส่งเสริมให้องค์กรการเงินชุมชนยกระดับเป็นนิติบุคคลที่มีมาตรฐานการบริหารจัดการ โปร่งใส ตรวจสอบได้
+            และสามารถให้บริการทางการเงินแก่สมาชิกในชุมชนได้อย่างยั่งยืนภายใต้การกำกับดูแลของสำนักงานเศรษฐกิจการคลัง (สศค.)
           </p>
         </div>
 
         <div class="pfi-topic-grid">
-          <div class="u-box-bg" onclick="enterPicoApp('home')">
+          <div class="u-box-bg" onclick="showToast('02 การจดทะเบียนจัดตั้งสถาบันการเงินประชาชน')">
             <div class="u-num-row"><span>02</span><span>→</span></div>
-            <div class="u-topic-title">ตรวจสอบใบอนุญาตผู้ประกอบการ 77 จังหวัด</div>
+            <div class="u-topic-title">การจดทะเบียนจัดตั้งสถาบันการเงินประชาชน</div>
           </div>
-          <div class="u-box-bg" onclick="enterPicoApp('complaint')">
+          <div class="u-box-bg" onclick="showToast('03 คุณสมบัติขององค์กรการเงินชุมชน')">
             <div class="u-num-row"><span>03</span><span>→</span></div>
-            <div class="u-topic-title">แจ้งเรื่องร้องเรียนและแนบหลักฐานออนไลน์</div>
+            <div class="u-topic-title">คุณสมบัติขององค์กรการเงินชุมชนที่ขอจดทะเบียน</div>
           </div>
-          <div class="u-box-bg" onclick="enterPicoApp('tracking')">
+          <div class="u-box-bg" onclick="showToast('04 การประกอบธุรกิจและการให้บริการ')">
             <div class="u-num-row"><span>04</span><span>→</span></div>
-            <div class="u-topic-title">ติดตามสถานะคำร้องและไทม์ไลน์ (Traffy Fondue)</div>
+            <div class="u-topic-title">การประกอบธุรกิจและการให้บริการแก่สมาชิก</div>
           </div>
-          <div class="u-box-bg" onclick="enterPicoApp('calculator')">
+          <div class="u-box-bg" onclick="showToast('05 การกำกับดูแลและการรายงาน')">
             <div class="u-num-row"><span>05</span><span>→</span></div>
-            <div class="u-topic-title">โปรแกรมคำนวณอัตราดอกเบี้ยที่แท้จริง (36%)</div>
+            <div class="u-topic-title">การกำกับดูแลและการรายงานผลการดำเนินงาน</div>
           </div>
-          <div class="u-box-bg" onclick="enterPicoApp('home'); setTimeout(()=>setPublicStatusFilter('suspended', document.querySelector('[data-status=suspended]')), 150)">
+          <div class="u-box-bg" onclick="showToast('06 สิทธิประโยชน์และการสนับสนุน')">
             <div class="u-num-row"><span>06</span><span>→</span></div>
-            <div class="u-topic-title">รายชื่อผู้ประกอบการที่ถูกสั่งพัก / เพิกถอน</div>
+            <div class="u-topic-title">สิทธิประโยชน์และการสนับสนุนจากภาครัฐ</div>
           </div>
-          <div class="u-box-bg" onclick="enterPicoApp('officer')">
+          <div class="u-box-bg" onclick="showToast('07 คู่มือการดำเนินงานและมาตรฐานบัญชี')">
             <div class="u-num-row"><span>07</span><span>→</span></div>
-            <div class="u-topic-title">เข้าสู่ระบบเจ้าหน้าที่ สศค. (Regulator Dashboard)</div>
+            <div class="u-topic-title">คู่มือการดำเนินงานและมาตรฐานการบัญชี</div>
+          </div>
+          <div class="u-box-bg" onclick="enterPicoApp('home')" style="background:rgba(180,35,24,0.08); color:#B42318;">
+            <div class="u-num-row"><span>08</span><span>→</span></div>
+            <div class="u-topic-title">📢 เข้าสู่ระบบร้องเรียนสินเชื่อพิโกไฟแนนซ์ (Pico Connect)</div>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- Related Documents (7 solid blue cards matching 1359.go.th/pfi/) -->
+    <section id="pfi-doc-sec" class="pfi-section" style="padding-top:10px;">
+      <h2 class="u-h2">เอกสารที่เกี่ยวข้อง</h2>
+      <div class="pfi-doc-grid">
+        <div class="pfi-doc-card" onclick="window.open('https://www.1359.go.th/pfi/', '_blank')"><span style="font-size:28px;">📄</span><span>พ.ร.บ. สถาบันการเงินประชาชน</span></div>
+        <div class="pfi-doc-card" onclick="window.open('https://www.1359.go.th/pfi/', '_blank')"><span style="font-size:28px;">📜</span><span>กฎกระทรวงและประกาศ</span></div>
+        <div class="pfi-doc-card" onclick="window.open('https://www.1359.go.th/pfi/', '_blank')"><span style="font-size:28px;">📘</span><span>คู่มือประชาชน</span></div>
+        <div class="pfi-doc-card" onclick="window.open('https://www.1359.go.th/pfi/', '_blank')"><span style="font-size:28px;">📝</span><span>แบบฟอร์มคำขอ</span></div>
+        <div class="pfi-doc-card" onclick="window.open('https://www.1359.go.th/pfi/', '_blank')"><span style="font-size:28px;">📊</span><span>รายงานสถิติ</span></div>
+        <div class="pfi-doc-card" onclick="window.open('https://www.1359.go.th/pfi/', '_blank')"><span style="font-size:28px;">📚</span><span>เอกสารเผยแพร่</span></div>
+        <div class="pfi-doc-card" onclick="enterPicoApp('officer')"><span style="font-size:28px;">🛡️</span><span>ระบบเจ้าหน้าที่ สศค. (Pico Connect)</span></div>
+      </div>
+    </section>
+
     <!-- 1359.go.th/pfi/ Footer -->
-    <footer class="pfi-footer">
+    <footer id="pfi-footer-sec" class="pfi-footer">
       <div class="pfi-footer-inner">
         <div>
           <strong style="font-size:17px; color:#0071bc;">กองนโยบายพัฒนาระบบการเงินภาคประชาชน (กพช.)</strong>
@@ -149,12 +164,13 @@
           <div style="font-size:18px; font-weight:700; color:#333;">โทรสายด่วน : 1359</div>
         </div>
         <div>
-          <h3>บริการประชาชน</h3>
+          <h3>เกี่ยวกับหน่วยงาน</h3>
           <div style="display:flex; flex-direction:column; gap:6px; font-size:14px;">
-            <a href="#" onclick="enterPicoApp('home'); return false;" style="color:#333; text-decoration:none;">• ตรวจสอบผู้ประกอบการพิโกไฟแนนซ์</a>
-            <a href="#" onclick="enterPicoApp('complaint'); return false;" style="color:#333; text-decoration:none;">• แจ้งเรื่องร้องเรียนพิโกไฟแนนซ์</a>
-            <a href="#" onclick="enterPicoApp('tracking'); return false;" style="color:#333; text-decoration:none;">• ติดตามสถานะคำร้องเรียน</a>
-            <a href="#" onclick="enterPicoApp('calculator'); return false;" style="color:#333; text-decoration:none;">• คำนวณอัตราดอกเบี้ยที่แท้จริง</a>
+            <a href="https://www.1359.go.th/picodoc/" target="_blank" style="color:#333; text-decoration:none;">• สินเชื่อรายย่อยระดับจังหวัด (พิโกไฟแนนซ์)</a>
+            <a href="https://www.1359.go.th/infomal_debt/" target="_blank" style="color:#333; text-decoration:none;">• ศูนย์รับแจ้งการเงินนอกระบบ 1359</a>
+            <a href="https://www.1359.go.th/fincrime/" target="_blank" style="color:#333; text-decoration:none;">• การกู้ยืมเงินที่เป็นการฉ้อโกง (แชร์ลูกโซ่)</a>
+            <a href="https://www.1359.go.th/pfi/" target="_blank" style="color:#333; text-decoration:none;">• สถาบันการเงินประชาชน</a>
+            <a href="#" onclick="enterPicoApp('home'); return false;" style="color:#B42318; font-weight:700; text-decoration:none;">• ร้องเรียนสินเชื่อพิโกไฟแนนซ์ (Pico Connect)</a>
           </div>
         </div>
         <div>
@@ -162,13 +178,14 @@
           <div style="font-size:14px; color:#0071bc; line-height:2;">
             📞 โทรศัพท์ : 0-2169-7127 ถึง 36<br/>
             ☎️ Call Center : 1359<br/>
+            📠 โทรสาร : 0-2169-7126<br/>
             ✉️ Email : saraban@fpo.go.th
           </div>
         </div>
       </div>
       <div class="pfi-copyright">
-        <span>@2022 - Present by Bureau of Financial Inclusion Policy and Development (FPO) · Pico Connect Prototype</span>
-        <span>สายด่วน 1359</span>
+        <span>@2022 - Present by - Bureau of Financial Inclusion Policy and Development All right reserved</span>
+        <span>จำนวนผู้เยี่ยมชมเว็บไซต์สะสม · สายด่วน 1359</span>
       </div>
     </footer>
   </div>
@@ -450,27 +467,116 @@
         </div>
       </section>
 
-      <!-- ==================== VIEW 3: TRAFFY FONDUE-STYLE CASE TRACKING ==================== -->
+      <!-- ==================== VIEW 3: BANGKOK.TRAFFY.IN.TH-STYLE TRACKING & API PROTOTYPE ==================== -->
       <section id="view-tracking" class="view-section">
-        <div class="card" style="margin-bottom:18px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-            <div>
-              <h1 style="margin:0; font-size:21px; color:var(--teal-900);">ติดตามสถานะคำร้อง (Traffy Fondue Style Tracking)</h1>
-              <div style="font-size:13px; color:var(--slate-600);">ตรวจสอบการ์ดสถานะ ไทม์ไลน์การดำเนินงานของเจ้าหน้าที่ ส่งข้อมูลเพิ่มเติม ประเมินความพึงพอใจ และดูช่องทางติดต่อหน่วยงาน</div>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <input id="track-input" class="input" style="width:230px;" placeholder="เช่น PC-2569-000123" value="PC-2569-000123" />
-              <button class="btn btn-primary" onclick="lookupCase()">ค้นหาเคส</button>
-            </div>
+        <!-- Traffy Fondue Style Top Header -->
+        <div class="bkk-traffy-topbar">
+          <div class="bkk-traffy-logo">
+            Traffy<span class="star">*</span> × Pico Connect 1359
+            <span class="badge" style="background:#EEF2FF; color:#1E1B57; font-size:12px;">Open API Prototype</span>
           </div>
-          <div style="margin-top:10px; font-size:12.5px; color:var(--slate-500);">
-            ทดลองดูเคสตัวอย่าง:
-            <a href="#" onclick="lookupCase('PC-2569-000123'); return false;" style="color:var(--teal-800); font-weight:600; margin-right:10px;">PC-2569-000123 (ดอกเบี้ยเกินเพดาน)</a>
-            <a href="#" onclick="lookupCase('PC-2569-000170'); return false;" style="color:var(--teal-800); font-weight:600; margin-right:10px;">PC-2569-000170 (นอกพื้นที่ จ.ศรีสะเกษ)</a>
-            <a href="#" onclick="lookupCase('PC-2569-000184'); return false;" style="color:var(--teal-800); font-weight:600;">PC-2569-000184 (แอบอ้างบริษัท)</a>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:13px; color:#374151;">
+            <button class="bkk-api-toggle-btn" onclick="toggleTraffyApiPanel()">🔗 จำลองการเชื่อม API กับ Traffy Fondue</button>
+            <button class="btn btn-sm" style="border-color:#1E1B57; color:#1E1B57;" onclick="switchView('complaint')">💬 แจ้งเรื่องร้องเรียนใหม่</button>
           </div>
         </div>
 
+        <!-- Single-Line KPI Summary Strip (exact bangkok.traffy.in.th style) -->
+        <div id="bkk-kpi-strip" class="bkk-kpi-line">
+          กำลังโหลดสถิติเรื่องร้องเรียน...
+        </div>
+
+        <!-- Traffy Fondue API Integration Simulator Panel -->
+        <div id="traffy-api-panel" class="traffy-api-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0; font-size:16.5px; color:#1E1B57;">🔗 ต้นแบบการเชื่อมโยง API ระหว่าง Pico Connect (สศค. 1359) ↔ Traffy Fondue (สวทช.)</h3>
+              <div style="font-size:12.5px; color:#4B5563;">จำลองการทำงานแบบ 2 ทาง (Bidirectional Webhook / Open API): รับแจ้งจาก LINE @traffyfondue ↔ ประเมินความเสี่ยงบน Regulator Dashboard ↔ แจ้งเตือนสถานะกลับประชาชน</div>
+            </div>
+            <button class="bkk-api-toggle-btn" onclick="triggerTraffyApiSync()">🔄 จำลอง Sync สถานะผ่าน Traffy API ทันที</button>
+          </div>
+
+          <div id="traffy-api-json" class="traffy-code-box">POST https://publicapi.traffy.in.th/team/ticket  (Webhook Ready)
+{
+  "event": "ticket.sync_preview",
+  "source": "pico-connect.1359.go.th",
+  "pico_case_code": "PC-2569-000123",
+  "traffy_ticket_id": "TF-2569-000123",
+  "channel": "LINE OA @traffyfondue & Web 1359",
+  "status": "กำลังดำเนินการ (ชี้แจงข้อเสนอแนะ)",
+  "auto_notify_citizen": true
+}</div>
+
+          <div class="traffy-benefit-grid">
+            <div class="traffy-benefit-card">
+              <b style="color:#1E1B57;">1. เข้าถึงประชาชนผ่าน LINE</b><br/>
+              รับเรื่องพิโกไฟแนนซ์ผ่าน <b>@traffyfondue</b> ที่คนไทยกว่า 1.5 ล้านรายคุ้นเคย พร้อมพิกัด GPS อัตโนมัติ
+            </div>
+            <div class="traffy-benefit-card">
+              <b style="color:#1E1B57;">2. ส่งต่อข้ามหน่วยงานแบบ Real-time</b><br/>
+              เชื่อมศูนย์ดำรงธรรมจังหวัด/ตำรวจท้องที่ที่ใช้งาน Traffy Fondue อยู่แล้วได้ทันที ไม่ต้องกรอกซ้ำ
+            </div>
+            <div class="traffy-benefit-card">
+              <b style="color:#1E1B57;">3. แจ้งเตือนอัตโนมัติ & ประเมินดาว</b><br/>
+              ส่งการ์ดสถานะกลับทาง LINE ทุกครั้งที่ สศค. อัปเดต ลดการโทรถามซ้ำ 1359 พร้อมเก็บคะแนนความพึงพอใจ
+            </div>
+            <div class="traffy-benefit-card">
+              <b style="color:#1E1B57;">4. Heatmap เฝ้าระวังระดับประเทศ</b><br/>
+              ดึงข้อมูลพื้นที่เกิดเหตุเข้า Regulator Dashboard ช่วย สศค. เห็นจุดเสี่ยงการปล่อยกู้นอกจังหวัดทันที
+            </div>
+          </div>
+        </div>
+
+        <!-- Pill Filter Toolbar (exact bangkok.traffy.in.th style) -->
+        <div class="bkk-filter-bar">
+          <div class="bkk-pill-input">
+            <input id="track-input" type="text" placeholder="กรอกคำสำคัญของเรื่องแจ้ง เช่น เลขเคส PC-2569-000123 หรือประเด็น..." value="" onkeydown="if(event.key==='Enter'){ searchTraffyOrCase(); }" />
+            <button type="button" onclick="searchTraffyOrCase()">ค้นหา</button>
+          </div>
+          <select id="traffy-prov-filter" class="bkk-pill-select" onchange="loadTraffyDashboard()">
+            <option value="all">จังหวัดทั้งหมด (77 จังหวัด)</option>
+          </select>
+          <button class="bkk-pill-select" style="background:#5C60A8; color:#fff;" onclick="filterTraffyStatus('all')">ทุกสถานะ</button>
+        </div>
+
+        <!-- 50/50 Split View: Left = Status Map | Right = 6 Oversized Status Pills -->
+        <div class="bkk-split">
+          <div class="bkk-map-box">
+            <div class="bkk-map-toolbar">
+              <span style="font-weight:700; font-size:13.5px; color:#1E1B57;">🗺️ แผนที่จุดแจ้งเรื่องร้องเรียน (77 จังหวัด)</span>
+              <div style="display:flex; gap:6px;">
+                <button class="bkk-map-mode-btn active" id="traffy-mode-marker" onclick="setTraffyMapMode('marker')">Marker</button>
+                <button class="bkk-map-mode-btn" id="traffy-mode-heat" onclick="setTraffyMapMode('heat')">Heatmap</button>
+              </div>
+            </div>
+            <svg id="traffy-status-map" style="width:100%; max-width:290px; height:auto; display:block; margin:0 auto;" viewBox="0 0 320 540"></svg>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+              <span class="badge" style="background:#1E1B57; color:#fff; padding:5px 12px;">Open Data 1359</span>
+              <span class="badge" style="background:#1E1B57; color:#fff; padding:5px 12px;">Traffy API Ready</span>
+            </div>
+            <div class="bkk-pills-grid" id="bkk-status-pills">
+              <button class="bkk-stat-pill pill-coral" data-st="pending" onclick="filterTraffyStatus('pending')"><span class="lbl">รอรับเรื่อง</span><span class="val" id="bkk-cnt-pending">0</span></button>
+              <button class="bkk-stat-pill pill-yellow" data-st="in_progress" onclick="filterTraffyStatus('in_progress')"><span class="lbl">ดำเนินการ</span><span class="val" id="bkk-cnt-in_progress">0</span></button>
+              <button class="bkk-stat-pill pill-sky" data-st="forwarded" onclick="filterTraffyStatus('forwarded')"><span class="lbl">ส่งต่อ</span><span class="val" id="bkk-cnt-forwarded">0</span></button>
+              <button class="bkk-stat-pill pill-mint" data-st="done" onclick="filterTraffyStatus('done')"><span class="lbl">เสร็จสิ้น</span><span class="val" id="bkk-cnt-done">0</span></button>
+              <button class="bkk-stat-pill pill-blush" data-st="unsatisfied" onclick="filterTraffyStatus('unsatisfied')"><span class="lbl">👎 ไม่พอใจการแก้ไข</span><span class="val" id="bkk-cnt-unsatisfied">0</span></button>
+              <button class="bkk-stat-pill pill-ice" data-st="satisfied" onclick="filterTraffyStatus('satisfied')"><span class="lbl">👍 พอใจการแก้ไข</span><span class="val" id="bkk-cnt-satisfied">0</span></button>
+              <button class="bkk-stat-pill pill-lav active-filter" data-st="all" onclick="filterTraffyStatus('all')"><span class="lbl">📋 ทั้งหมด</span><span class="val" id="bkk-cnt-all">0 (100%)</span></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-Column Traffy Ticket Feed Grid -->
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="margin:0; font-size:16px; color:#1E1B57;">📋 รายการเรื่องร้องเรียนล่าสุด (กดที่การ์ดเพื่อดูไทม์ไลน์และรายละเอียด)</h3>
+          <span id="bkk-feed-count" style="font-size:12.5px; color:#6B7280;">0 รายการ</span>
+        </div>
+        <div id="bkk-ticket-feed" class="bkk-feed-grid"></div>
+
+        <!-- Detailed Ticket Timeline, 5-Star Rating & 4 Agency Contacts -->
         <div id="tracking-result-area"></div>
       </section>
 

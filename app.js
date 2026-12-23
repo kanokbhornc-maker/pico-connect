@@ -79,8 +79,11 @@ function switchView(viewName) {
     b.classList.toggle("active", b.dataset.view === viewName);
   });
 
-  if (viewName === "tracking" && !APP.currentCase) {
-    lookupCase("PC-2569-000123");
+  if (viewName === "tracking") {
+    loadTraffyDashboard();
+    if (!APP.currentCase) {
+      lookupCase("PC-2569-000123");
+    }
   }
   if (viewName === "officer" && typeof openOfficerView === "function") {
     openOfficerView();
@@ -229,7 +232,14 @@ function populateComplaintFormMeta() {
   issueSel.innerHTML = APP.issues.map(i => `<option value="${i.id}">${esc(i.label)}</option>`).join("");
 
   const provSel = document.getElementById("cmp-province");
-  provSel.innerHTML = APP.provinces.map(p => `<option value="${p.id}" ${p.id === "sisaket" ? "selected" : ""}>จ.${esc(p.name)}</option>`).join("");
+  const sortedProvs = [...APP.provinces].sort((a, b) => a.name.localeCompare(b.name, "th"));
+  provSel.innerHTML = sortedProvs.map(p => `<option value="${p.id}" ${p.id === "sisaket" ? "selected" : ""}>${esc(p.name)}</option>`).join("");
+
+  const traffyProvSel = document.getElementById("traffy-prov-filter");
+  if (traffyProvSel) {
+    traffyProvSel.innerHTML = `<option value="all">จังหวัดทั้งหมด (77 จังหวัด)</option>` +
+      sortedProvs.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("");
+  }
 
   // Guideline Reference Table (Slide 5)
   const tbody = document.querySelector("#guideline-ref-table tbody");
@@ -891,4 +901,189 @@ async function toggleLineNotify(caseCode, enabled) {
     showToast(enabled ? "เปิดรับการแจ้งเตือนสถานะผ่าน LINE/SMS แล้ว" : "ปิดการแจ้งเตือนสถานะแล้ว");
     lookupCase(caseCode);
   }
+}
+
+
+// ==================== BANGKOK.TRAFFY.IN.TH STYLE DASHBOARD & API SYNC ====================
+const TRAFFY_UI = {
+  statusFilter: "all",
+  mapMode: "marker",
+  cases: [],
+};
+
+const TRAFFY_BUCKET_META = {
+  pending:     { label: "รอรับเรื่อง", color: "#EF4444", pillBg: "#FEE2E2", pillInk: "#991B1B" },
+  in_progress: { label: "ดำเนินการ", color: "#F59E0B", pillBg: "#FEF3C7", pillInk: "#92400E" },
+  forwarded:   { label: "ส่งต่อ", color: "#3B82F6", pillBg: "#DBEAFE", pillInk: "#1E40AF" },
+  done:        { label: "เสร็จสิ้น", color: "#22C55E", pillBg: "#DCFCE7", pillInk: "#166534" },
+};
+
+function toggleTraffyApiPanel() {
+  const el = document.getElementById("traffy-api-panel");
+  if (!el) return;
+  el.style.display = el.style.display === "none" ? "block" : "none";
+}
+
+function filterTraffyStatus(st) {
+  TRAFFY_UI.statusFilter = st;
+  document.querySelectorAll("#bkk-status-pills .bkk-stat-pill").forEach(btn => {
+    btn.classList.toggle("active-filter", btn.dataset.st === st);
+  });
+  loadTraffyDashboard();
+}
+
+function setTraffyMapMode(mode) {
+  TRAFFY_UI.mapMode = mode;
+  document.getElementById("traffy-mode-marker")?.classList.toggle("active", mode === "marker");
+  document.getElementById("traffy-mode-heat")?.classList.toggle("active", mode === "heat");
+  renderTraffyStatusMap();
+}
+
+function searchTraffyOrCase() {
+  const q = (document.getElementById("track-input")?.value || "").trim();
+  if (/^PC-\d{4}-\d+$/i.test(q)) {
+    lookupCase(q);
+  }
+  loadTraffyDashboard();
+}
+
+async function loadTraffyDashboard() {
+  const q = (document.getElementById("track-input")?.value || "").trim();
+  const province = document.getElementById("traffy-prov-filter")?.value || "all";
+  const params = new URLSearchParams({ status: TRAFFY_UI.statusFilter, province, q });
+  const res = await fetch(`/api/public/cases?${params.toString()}`);
+  if (!res.ok) return;
+  const data = await res.json();
+  TRAFFY_UI.cases = data.cases || [];
+
+  const c = data.counts || {};
+  const tot = Math.max(1, c.total || 0);
+  const pct = n => `${Math.round(((n || 0) / tot) * 100)}%`;
+
+  // Single-line KPI summary strip (exact bangkok.traffy.in.th style)
+  const kpiEl = document.getElementById("bkk-kpi-strip");
+  if (kpiEl) {
+    kpiEl.innerHTML = `
+      <span><b>ธ.ค. 69 สศค. 1359</b> รับแจ้ง <b style="color:#15803D; text-decoration:underline;">${c.total || 0} เรื่อง</b></span>
+      <span>|</span>
+      <span>พอใจการแก้ไข <b>${data.satisfaction_pct}%</b></span>
+      <span>|</span>
+      <span>ปกติรับเรื่องใน <b>2 ชม. 15 น.</b></span>
+      <span>|</span>
+      <span>ปกติตรวจสอบเบื้องต้นใน <b>3 วัน</b></span>
+      <span>|</span>
+      <span style="color:#D97706; font-weight:700;">★★★★★ ${data.avg_rating} <span style="color:#6B7280; font-weight:400;">(${data.rating_count || 0} เรื่อง)</span></span>
+    `;
+  }
+
+  // Update 6 oversized status pills
+  const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  setTxt("bkk-cnt-pending", `${c.pending || 0} (${pct(c.pending)})`);
+  setTxt("bkk-cnt-in_progress", `${c.in_progress || 0} (${pct(c.in_progress)})`);
+  setTxt("bkk-cnt-forwarded", `${c.forwarded || 0} (${pct(c.forwarded)})`);
+  setTxt("bkk-cnt-done", `${c.done || 0} (${pct(c.done)})`);
+  setTxt("bkk-cnt-unsatisfied", `${c.unsatisfied || 0}`);
+  setTxt("bkk-cnt-satisfied", `${c.satisfied || 0}`);
+  setTxt("bkk-cnt-all", `${c.total || 0} (100%)`);
+
+  // Render 3-column ticket card feed
+  const feedEl = document.getElementById("bkk-ticket-feed");
+  setTxt("bkk-feed-count", `แสดง ${TRAFFY_UI.cases.length} รายการ`);
+  if (feedEl) {
+    if (!TRAFFY_UI.cases.length) {
+      feedEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:24px; color:#6B7280; background:#fff; border-radius:12px; border:1px solid #E5E7EB;">ไม่พบเรื่องร้องเรียนตามเงื่อนไขที่เลือก</div>`;
+    } else {
+      feedEl.innerHTML = TRAFFY_UI.cases.map(item => {
+        const meta = TRAFFY_BUCKET_META[item.status_bucket] || TRAFFY_BUCKET_META.pending;
+        const isSel = APP.currentCase && APP.currentCase.case_code === item.case_code;
+        const stars = item.citizen_rating ? `<span style="color:#F59E0B; font-size:13px;">${"★".repeat(item.citizen_rating)}</span>` : "";
+        return `
+          <div class="bkk-ticket-card st-${esc(item.status_bucket)} ${isSel ? "selected-card" : ""}" onclick="lookupCase('${esc(item.case_code)}'); document.getElementById('tracking-result-area')?.scrollIntoView({behavior:'smooth'});">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+                <b style="color:#1E1B57; font-size:14px;">${esc(item.case_code)}</b>
+                <span class="badge" style="background:${meta.pillBg}; color:${meta.pillInk};">${meta.label}</span>
+              </div>
+              <div style="font-size:12px; color:#6B7280; margin-bottom:6px;">
+                📍 ${esc(item.province_name)} · แจ้ง ${esc(item.created_at)} ${stars}
+              </div>
+              <div style="font-size:13px; color:#1F2937; line-height:1.45; margin-bottom:8px;">
+                ${esc(item.description || "-")}
+              </div>
+              <div style="font-size:12px; color:#4B5563;">
+                <b>ดำเนินการ:</b> ${esc(item.officer_advice || "รอเจ้าหน้าที่ตรวจสอบ")}
+              </div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #F3F4F6; padding-top:8px;">
+              <span class="badge badge-slate" style="font-size:11.5px;">${esc(item.short_label)}</span>
+              <span style="font-size:12px; color:#5C60A8; font-weight:600;">ดูไทม์ไลน์ →</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+  }
+
+  renderTraffyStatusMap();
+}
+
+function renderTraffyStatusMap() {
+  const svg = document.getElementById("traffy-status-map");
+  if (!svg || typeof THAILAND_MAINLAND_GEO === "undefined" || typeof projectGeo !== "function") return;
+
+  const mainlandPath = geoPolyToSvgPath(THAILAND_MAINLAND_GEO);
+  const phuketPath = geoPolyToSvgPath(PHUKET_ISLAND_GEO);
+  const samuiPath = geoPolyToSvgPath(SAMUI_ISLAND_GEO);
+
+  let pinsHtml = "";
+  TRAFFY_UI.cases.forEach((item, idx) => {
+    let lat = item.lat, lng = item.lng;
+    if (!lat || !lng) {
+      const provObj = APP.provinces.find(p => p.name === item.province_name);
+      const geo = provObj && PROVINCE_GEO[provObj.id];
+      if (geo) { lat = geo[0]; lng = geo[1]; }
+    }
+    if (!lat || !lng) return;
+    // Slight deterministic jitter so multiple complaints in same province are both visible
+    const jLat = lat + (((idx % 5) - 2) * 0.08);
+    const jLng = lng + ((((idx * 3) % 5) - 2) * 0.08);
+    const [cx, cy] = projectGeo(jLng, jLat);
+    const meta = TRAFFY_BUCKET_META[item.status_bucket] || TRAFFY_BUCKET_META.pending;
+
+    if (TRAFFY_UI.mapMode === "heat") {
+      pinsHtml += `<circle cx="${cx}" cy="${cy}" r="18" fill="${meta.color}" opacity="0.26" pointer-events="none"></circle>`;
+      pinsHtml += `<circle cx="${cx}" cy="${cy}" r="8" fill="${meta.color}" opacity="0.55" style="cursor:pointer;" onclick="lookupCase('${esc(item.case_code)}')"><title>${esc(item.case_code)} (${esc(item.province_name)})</title></circle>`;
+    } else {
+      pinsHtml += `<circle cx="${cx}" cy="${cy}" r="6.5" fill="${meta.color}" stroke="#FFFFFF" stroke-width="1.8" style="cursor:pointer;" onclick="lookupCase('${esc(item.case_code)}')"><title>${esc(item.case_code)} · ${esc(item.issue_label)} (${esc(item.province_name)})</title></circle>`;
+    }
+  });
+
+  svg.innerHTML = `
+    <path d="${mainlandPath}" fill="#FFFFFF" stroke="#5C60A8" stroke-width="1.5" stroke-linejoin="round" />
+    <path d="${phuketPath}" fill="#FFFFFF" stroke="#5C60A8" stroke-width="1.3" />
+    <path d="${samuiPath}" fill="#FFFFFF" stroke="#5C60A8" stroke-width="1.3" />
+    ${pinsHtml}
+  `;
+}
+
+async function triggerTraffyApiSync() {
+  const code = (APP.currentCase && APP.currentCase.case_code) || "PC-2569-000123";
+  const res = await fetch("/api/traffy/sync", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ case_code: code })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    showToast(data.error || "ซิงก์ไม่สำเร็จ");
+    return;
+  }
+  const jsonBox = document.getElementById("traffy-api-json");
+  if (jsonBox) {
+    jsonBox.textContent = `HTTP 200 OK · Synced with Traffy Fondue Open API (${data.synced_at})\n` +
+      JSON.stringify(data.webhook_payload, null, 2);
+  }
+  showToast(`ซิงก์สถานะเคส ${code} กับ Traffy Fondue API สำเร็จ!`);
+  lookupCase(code);
+  loadTraffyDashboard();
 }

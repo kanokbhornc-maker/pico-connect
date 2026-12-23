@@ -94,8 +94,9 @@ const RISK_BADGE_CLASS = {
 function populateOfficerFilters() {
   const provSel = document.getElementById("off-province");
   if (provSel && APP.provinces.length) {
+    const sortedProvs = [...APP.provinces].sort((a, b) => a.name.localeCompare(b.name, "th"));
     provSel.innerHTML = `<option value="all">ทุกจังหวัด (77 จังหวัด)</option>` +
-      APP.provinces.map(p => `<option value="${p.id}">จ.${esc(p.name)}</option>`).join("");
+      sortedProvs.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("");
   }
   const issueSel = document.getElementById("off-issue");
   if (issueSel && APP.issues.length) {
