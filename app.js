@@ -88,9 +88,6 @@ function switchView(viewName) {
   if (viewName === "officer" && typeof openOfficerView === "function") {
     openOfficerView();
   }
-  if (viewName === "calculator") {
-    calculateEIR();
-  }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -116,7 +113,6 @@ async function initApp() {
   if (path === "/officer") enterPicoApp("officer");
   else if (path === "/complaint") enterPicoApp("complaint");
   else if (path === "/tracking") enterPicoApp("tracking");
-  else if (path === "/calculator") enterPicoApp("calculator");
   else if (path.startsWith("/case/")) {
     const code = decodeURIComponent(path.replace("/case/", ""));
     enterPicoApp("tracking");

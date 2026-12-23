@@ -139,7 +139,7 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
             return self.serve_file(os.path.join(UPLOADS_DIR, fname))
 
         # Static frontend assets
-        if path == "/" or path in ("/complaint", "/officer", "/tracking", "/calculator") or path.startswith("/case/") or path.startswith("/officer/"):
+        if path == "/" or path in ("/complaint", "/officer", "/tracking") or path.startswith("/case/") or path.startswith("/officer/"):
             return self.serve_file(os.path.join(STATIC_DIR, "index.html"))
 
         rel = path.lstrip("/")

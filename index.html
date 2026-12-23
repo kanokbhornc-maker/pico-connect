@@ -63,93 +63,146 @@
       </div>
     </header>
 
-    <!-- Hero Banner (exact 1359.go.th/pfi/ content) -->
-    <section class="pfi-hero">
-      <div class="pfi-hero-title">สถาบันการเงิน<br/>ประชาชน</div>
-      <div class="pfi-hero-emblem-circle">🏛️</div>
+    <!-- Hero Banner (exact www.1359.go.th main homepage) -->
+    <section class="home1359-hero">
+      <div class="home1359-hero-headline">
+        ศูนย์แจ้งการเงินนอกระบบ<br/>สำนักงานเศรษฐกิจการคลัง
+      </div>
+      <div class="home1359-hero-hotline">
+        <span>โทรสายด่วน</span>
+        <span class="gold-1359">1359</span>
+      </div>
 
       <div class="pfi-slider-arrows">
-        <button type="button" aria-label="ก่อนหน้า" onclick="showToast('แบนเนอร์สถาบันการเงินประชาชน 1359.go.th/pfi/')">←</button>
-        <button type="button" aria-label="ถัดไป" onclick="showToast('แบนเนอร์สถาบันการเงินประชาชน 1359.go.th/pfi/')">→</button>
+        <button type="button" aria-label="ก่อนหน้า" onclick="showToast('แบนเนอร์หลัก ศูนย์รับแจ้งการเงินนอกระบบ 1359')">←</button>
+        <button type="button" aria-label="ถัดไป" onclick="showToast('แบนเนอร์หลัก ศูนย์รับแจ้งการเงินนอกระบบ 1359')">→</button>
       </div>
     </section>
 
-    <!-- 3 Overlapping White Quick-Link Cards (exact 1359.go.th/pfi/ content) -->
-    <div class="pfi-overlap-wrap">
-      <div class="pfi-quick-card" onclick="document.getElementById('pfi-about-sec').scrollIntoView({behavior:'smooth'})">
-        <h3>ข้อมูลสถาบัน<br/>การเงิน<br/>ประชาชน / สถิติ</h3>
+    <!-- 4 Core Service Cards Overlapping Hero (exact www.1359.go.th homepage) -->
+    <div class="home1359-cards-4">
+      <div class="pfi-quick-card" onclick="enterPicoApp('home')">
+        <h3>สินเชื่อรายย่อย<br/>ระดับจังหวัดภายใต้<br/>การกำกับ</h3>
         <div class="pfi-arrow-corner">→</div>
       </div>
-      <div class="pfi-quick-card" onclick="document.getElementById('pfi-doc-sec').scrollIntoView({behavior:'smooth'})">
-        <h3>เอกสารที่<br/>เกี่ยวข้อง</h3>
+      <div class="pfi-quick-card" onclick="window.open('https://www.1359.go.th/infomal_debt/', '_blank')">
+        <h3>หนี้นอกระบบ</h3>
+        <div class="pfi-arrow-corner">→</div>
+      </div>
+      <div class="pfi-quick-card" onclick="window.open('https://www.1359.go.th/fincrime/', '_blank')">
+        <h3>การกู้ยืมเงินที่เป็น<br/>การฉ้อโกง (แชร์<br/>ลูกโซ่)</h3>
         <div class="pfi-arrow-corner">→</div>
       </div>
       <div class="pfi-quick-card" onclick="window.open('https://www.1359.go.th/pfi/', '_blank')">
-        <h3>เว็บไซต์<br/>สถาบันการ<br/>เงินประชาชน</h3>
+        <h3>สถาบันการเงิน<br/>ประชาชน</h3>
         <div class="pfi-arrow-corner">→</div>
       </div>
     </div>
 
-    <!-- Section 01-08 (exact 1359.go.th/pfi/ 2-column numbered cards) -->
+    <!-- Section 1: ข้อมูลสถิติ (exact www.1359.go.th homepage) -->
     <section id="pfi-about-sec" class="pfi-section">
-      <div class="pfi-split-01">
-        <div>
-          <a class="btn btn-navy" style="font-size:13.5px; padding:9px 16px; text-decoration:none;" href="https://www.1359.go.th/pfi/" target="_blank" rel="noopener">
-            เว็บไซต์สถาบันการเงินประชาชน 🔗
-          </a>
-          <div class="pfi-num-big">01</div>
-          <h2 class="u-h2">บทบาทหน้าที่ของสถาบันการเงินประชาชน</h2>
-          <p style="font-size:14.5px; color:#333; line-height:1.7;">
-            สถาบันการเงินประชาชนจัดตั้งขึ้นตามพระราชบัญญัติสถาบันการเงินประชาชน พ.ศ. 2562
-            เพื่อส่งเสริมให้องค์กรการเงินชุมชนยกระดับเป็นนิติบุคคลที่มีมาตรฐานการบริหารจัดการ โปร่งใส ตรวจสอบได้
-            และสามารถให้บริการทางการเงินแก่สมาชิกในชุมชนได้อย่างยั่งยืนภายใต้การกำกับดูแลของสำนักงานเศรษฐกิจการคลัง (สศค.)
-          </p>
+      <h2 class="u-h2">ข้อมูลสถิติ</h2>
+      <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-top:12px;">
+        <div style="background:#edf4ff; border-radius:10px; padding:18px; border-left:5px solid #0071bc;">
+          <div style="font-size:13px; color:#4b5563;">ผู้ประกอบการพิโกไฟแนนซ์ทั่วประเทศ</div>
+          <div style="font-size:28px; font-weight:800; color:#0071bc; margin-top:4px;">1,201 ราย</div>
+          <div style="font-size:12px; color:#6b7280;">ครอบคลุม 77 จังหวัด (สศค.)</div>
         </div>
-
-        <div class="pfi-topic-grid">
-          <div class="u-box-bg" onclick="showToast('02 การจดทะเบียนจัดตั้งสถาบันการเงินประชาชน')">
-            <div class="u-num-row"><span>02</span><span>→</span></div>
-            <div class="u-topic-title">การจดทะเบียนจัดตั้งสถาบันการเงินประชาชน</div>
-          </div>
-          <div class="u-box-bg" onclick="showToast('03 คุณสมบัติขององค์กรการเงินชุมชน')">
-            <div class="u-num-row"><span>03</span><span>→</span></div>
-            <div class="u-topic-title">คุณสมบัติขององค์กรการเงินชุมชนที่ขอจดทะเบียน</div>
-          </div>
-          <div class="u-box-bg" onclick="showToast('04 การประกอบธุรกิจและการให้บริการ')">
-            <div class="u-num-row"><span>04</span><span>→</span></div>
-            <div class="u-topic-title">การประกอบธุรกิจและการให้บริการแก่สมาชิก</div>
-          </div>
-          <div class="u-box-bg" onclick="showToast('05 การกำกับดูแลและการรายงาน')">
-            <div class="u-num-row"><span>05</span><span>→</span></div>
-            <div class="u-topic-title">การกำกับดูแลและการรายงานผลการดำเนินงาน</div>
-          </div>
-          <div class="u-box-bg" onclick="showToast('06 สิทธิประโยชน์และการสนับสนุน')">
-            <div class="u-num-row"><span>06</span><span>→</span></div>
-            <div class="u-topic-title">สิทธิประโยชน์และการสนับสนุนจากภาครัฐ</div>
-          </div>
-          <div class="u-box-bg" onclick="showToast('07 คู่มือการดำเนินงานและมาตรฐานบัญชี')">
-            <div class="u-num-row"><span>07</span><span>→</span></div>
-            <div class="u-topic-title">คู่มือการดำเนินงานและมาตรฐานการบัญชี</div>
-          </div>
-          <div class="u-box-bg" onclick="enterPicoApp('home')" style="background:rgba(180,35,24,0.08); color:#B42318;">
-            <div class="u-num-row"><span>08</span><span>→</span></div>
-            <div class="u-topic-title">📢 เข้าสู่ระบบร้องเรียนสินเชื่อพิโกไฟแนนซ์ (Pico Connect)</div>
-          </div>
+        <div style="background:#edf4ff; border-radius:10px; padding:18px; border-left:5px solid #0071bc;">
+          <div style="font-size:13px; color:#4b5563;">เพดานดอกเบี้ยรวมค่าธรรมเนียม</div>
+          <div style="font-size:28px; font-weight:800; color:#0071bc; margin-top:4px;">≤ 36% / ปี</div>
+          <div style="font-size:12px; color:#6b7280;">พิโกพลัสส่วนเกิน 50,000 ≤ 28%</div>
+        </div>
+        <div style="background:#fef2f2; border-radius:10px; padding:18px; border-left:5px solid #B42318; cursor:pointer;" onclick="enterPicoApp('home')">
+          <div style="font-size:13px; color:#4b5563;">ระบบรับเรื่องร้องเรียนออนไลน์</div>
+          <div style="font-size:22px; font-weight:800; color:#B42318; margin-top:6px;">Pico Connect →</div>
+          <div style="font-size:12px; color:#6b7280;">เช็กใบอนุญาต & แจ้งร้องเรียน 24 ชม.</div>
+        </div>
+        <div style="background:#edf4ff; border-radius:10px; padding:18px; border-left:5px solid #1E1B57; cursor:pointer;" onclick="enterPicoApp('tracking')">
+          <div style="font-size:13px; color:#4b5563;">ติดตามสถานะคำร้อง (Traffy)</div>
+          <div style="font-size:22px; font-weight:800; color:#1E1B57; margin-top:6px;">ดูไทม์ไลน์เคส →</div>
+          <div style="font-size:12px; color:#6b7280;">โปร่งใส ตรวจสอบได้ทุกขั้นตอน</div>
         </div>
       </div>
     </section>
 
-    <!-- Related Documents (7 solid blue cards matching 1359.go.th/pfi/) -->
-    <section id="pfi-doc-sec" class="pfi-section" style="padding-top:10px;">
-      <h2 class="u-h2">เอกสารที่เกี่ยวข้อง</h2>
-      <div class="pfi-doc-grid">
-        <div class="pfi-doc-card" onclick="window.open('https://www.1359.go.th/pfi/', '_blank')"><span style="font-size:28px;">📄</span><span>พ.ร.บ. สถาบันการเงินประชาชน</span></div>
-        <div class="pfi-doc-card" onclick="window.open('https://www.1359.go.th/pfi/', '_blank')"><span style="font-size:28px;">📜</span><span>กฎกระทรวงและประกาศ</span></div>
-        <div class="pfi-doc-card" onclick="window.open('https://www.1359.go.th/pfi/', '_blank')"><span style="font-size:28px;">📘</span><span>คู่มือประชาชน</span></div>
-        <div class="pfi-doc-card" onclick="window.open('https://www.1359.go.th/pfi/', '_blank')"><span style="font-size:28px;">📝</span><span>แบบฟอร์มคำขอ</span></div>
-        <div class="pfi-doc-card" onclick="window.open('https://www.1359.go.th/pfi/', '_blank')"><span style="font-size:28px;">📊</span><span>รายงานสถิติ</span></div>
-        <div class="pfi-doc-card" onclick="window.open('https://www.1359.go.th/pfi/', '_blank')"><span style="font-size:28px;">📚</span><span>เอกสารเผยแพร่</span></div>
-        <div class="pfi-doc-card" onclick="enterPicoApp('officer')"><span style="font-size:28px;">🛡️</span><span>ระบบเจ้าหน้าที่ สศค. (Pico Connect)</span></div>
+    <!-- Section 2: Infographic (exact www.1359.go.th homepage) -->
+    <section class="pfi-section" style="padding-top:8px;">
+      <h2 class="u-h2">Infographic</h2>
+      <div class="home1359-info-grid">
+        <div class="home1359-info-card" style="background:linear-gradient(180deg, #5AA0D6 0%, #0071bc 100%);" onclick="enterPicoApp('home')">
+          <div style="font-size:32px; margin-bottom:10px;">🔎</div>
+          <div style="font-size:17px; font-weight:700;">ตรวจสอบรายชื่อผู้ได้รับอนุญาตพิโกไฟแนนซ์ก่อนกู้ทุกครั้ง</div>
+          <div style="font-size:12.5px; opacity:0.9; margin-top:4px;">เช็กสถานะใบอนุญาต 77 จังหวัดผ่านแผนที่ Pico Connect</div>
+        </div>
+        <div class="home1359-info-card" style="background:linear-gradient(180deg, #4B8EC8 0%, #005994 100%);" onclick="enterPicoApp('complaint')">
+          <div style="font-size:32px; margin-bottom:10px;">⚠️</div>
+          <div style="font-size:17px; font-weight:700;">รู้ทันแอปเงินกู้เถื่อน & การแอบอ้างใบอนุญาตข้ามจังหวัด</div>
+          <div style="font-size:12.5px; opacity:0.9; margin-top:4px;">พบการคิดดอกเบี้ยเกิน 36% หรือทวงหนี้ไม่เหมาะสม แจ้งเรื่องได้ทันที</div>
+        </div>
+        <div class="home1359-info-card" style="background:linear-gradient(180deg, #3A7CB8 0%, #02449B 100%);" onclick="window.open('https://www.1359.go.th/fincrime/', '_blank')">
+          <div style="font-size:32px; margin-bottom:10px;">🛡️</div>
+          <div style="font-size:17px; font-weight:700;">เตือนภัยแชร์ลูกโซ่และการหลอกลวงให้กู้ยืมเงินออนไลน์</div>
+          <div style="font-size:12.5px; opacity:0.9; margin-top:4px;">ปรึกษาหรือแจ้งเบาะแสสายด่วน สศค. โทร 1359</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: ข่าวสาร/กิจกรรม กพช. (Full-width #0071bc Blue Band matching www.1359.go.th) -->
+    <section class="home1359-news-band">
+      <div class="home1359-news-inner">
+        <h2 class="u-h2-white">ข่าวสาร/กิจกรรม กพช.</h2>
+        <div class="home1359-news-grid">
+          <div class="home1359-news-card">
+            <span class="badge badge-teal">พิโกไฟแนนซ์</span>
+            <h3 style="margin:8px 0 6px; font-size:15.5px; color:#0071bc;">สศค. ยกระดับการรับเรื่องร้องเรียนพิโกไฟแนนซ์ออนไลน์ผ่านระบบ Pico Connect</h3>
+            <p style="font-size:13px; color:#555; margin:0 0 10px;">เปิดช่องทางประชาชนตรวจสอบใบอนุญาต 77 จังหวัด แนบหลักฐาน และติดตามสถานะเคสแบบเรียลไทม์</p>
+            <a href="#" onclick="enterPicoApp('home'); return false;" style="color:#0071bc; font-weight:700; font-size:13px; text-decoration:none;">เข้าใช้งานระบบ →</a>
+          </div>
+          <div class="home1359-news-card">
+            <span class="badge badge-teal">หนี้นอกระบบ</span>
+            <h3 style="margin:8px 0 6px; font-size:15.5px; color:#0071bc;">รายงานความคืบหน้าการแก้ไขปัญหาหนี้นอกระบบและสินเชื่อรายย่อยระดับจังหวัด</h3>
+            <p style="font-size:13px; color:#555; margin:0 0 10px;">สรุปผลการดำเนินงานสายด่วน 1359 และแนวทางบูรณาการร่วมกับหน่วยงานบังคับใช้กฎหมาย</p>
+            <a href="https://www.1359.go.th/news/" target="_blank" style="color:#0071bc; font-weight:700; font-size:13px; text-decoration:none;">ดูข่าวทั้งหมด →</a>
+          </div>
+          <div class="home1359-news-card">
+            <span class="badge badge-teal">แชร์ลูกโซ่</span>
+            <h3 style="margin:8px 0 6px; font-size:15.5px; color:#0071bc;">รายงานสถานการณ์การกระทำความผิดเกี่ยวกับการกู้ยืมเงินที่เป็นการฉ้อโกงประชาชน</h3>
+            <p style="font-size:13px; color:#555; margin:0 0 10px;">แจ้งเตือนรูปแบบการหลอกลวงออนไลน์และช่องทางขอรับความช่วยเหลือจากภาครัฐ</p>
+            <a href="https://www.1359.go.th/fincrime/" target="_blank" style="color:#0071bc; font-weight:700; font-size:13px; text-decoration:none;">อ่านรายละเอียด →</a>
+          </div>
+        </div>
+        <div style="text-align:center; margin-top:24px;">
+          <a href="https://www.1359.go.th/news/" target="_blank" class="btn" style="background:#ffffff; color:#0071bc; border-color:#ffffff; padding:9px 26px; text-decoration:none;">ดูทั้งหมด →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: กฎหมาย ระเบียบ ประกาศ แถลงข่าวและข้อมูลที่เกี่ยวข้อง (4 solid blue cards matching www.1359.go.th) -->
+    <section id="pfi-doc-sec" class="pfi-section">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <h2 class="u-h2" style="margin-bottom:0;">กฎหมาย ระเบียบ ประกาศ แถลงข่าวและข้อมูลที่เกี่ยวข้อง</h2>
+        <a href="https://www.1359.go.th/related_law/" target="_blank" style="color:#0071bc; font-weight:700; font-size:14px; text-decoration:none;">ดูทั้งหมด →</a>
+      </div>
+      <div class="home1359-law-grid">
+        <div class="pfi-doc-card" onclick="window.open('https://www.1359.go.th/fincrime/', '_blank')"><span style="font-size:32px;">📄</span><span>แชร์ลูกโซ่และการป้องปรามการเงินนอกระบบ</span></div>
+        <div class="pfi-doc-card" onclick="window.open('https://www.1359.go.th/infomal_debt/', '_blank')"><span style="font-size:32px;">📜</span><span>หนี้นอกระบบ</span></div>
+        <div class="pfi-doc-card" onclick="enterPicoApp('home')"><span style="font-size:32px;">🏛️</span><span>สินเชื่อรายย่อยระดับจังหวัดภายใต้การกำกับ (สินเชื่อพิโกไฟแนนซ์)</span></div>
+        <div class="pfi-doc-card" onclick="window.open('https://www.1359.go.th/pfi/', '_blank')"><span style="font-size:32px;">📘</span><span>สถาบันการเงินประชาชน</span></div>
+      </div>
+    </section>
+
+    <!-- Section 5: ลิ้งค์ที่เกี่ยวข้อง (7 partner institutions matching www.1359.go.th) -->
+    <section class="pfi-section" style="padding-top:4px;">
+      <h2 class="u-h2">ลิ้งค์ที่เกี่ยวข้อง</h2>
+      <div class="home1359-partners">
+        <span class="home1359-partner-pill">สำนักงานเศรษฐกิจการคลัง (สศค.)</span>
+        <span class="home1359-partner-pill">ธนาคารออมสิน</span>
+        <span class="home1359-partner-pill">ธ.ก.ส.</span>
+        <span class="home1359-partner-pill">ธนาคารแห่งประเทศไทย (ธปท.)</span>
+        <span class="home1359-partner-pill">สมาคมธนาคารไทย</span>
+        <span class="home1359-partner-pill">กรมการพัฒนาชุมชน</span>
+        <span class="home1359-partner-pill">กองทุนหมู่บ้านฯ (กทบ.)</span>
       </div>
     </section>
 
@@ -220,7 +273,6 @@
           <button class="nav-btn active" data-view="home" onclick="switchView('home')">🗺️ หน้าประชาชน</button>
           <button class="nav-btn" data-view="complaint" onclick="switchView('complaint')">📢 แจ้งเรื่องร้องเรียน</button>
           <button class="nav-btn" data-view="tracking" onclick="switchView('tracking')">🔍 ติดตามสถานะเคส</button>
-          <button class="nav-btn" data-view="calculator" onclick="switchView('calculator')">🧮 คำนวณดอกเบี้ย (1359)</button>
           <button class="nav-btn officer-tab" data-view="officer" onclick="switchView('officer')">🛡️ เจ้าหน้าที่ สศค. (Dashboard)</button>
         </nav>
       </div>
@@ -328,8 +380,7 @@
             <div style="margin-top:14px; padding:11px; background:var(--teal-50); border-radius:8px; font-size:12.5px; color:var(--teal-900);">
               <b>💡 สิทธิผู้กู้พิโกไฟแนนซ์ (1359.go.th)</b><br/>
               • ดอกเบี้ย+ค่าธรรมเนียม+ค่าปรับรวมไม่เกิน <b>36% ต่อปี</b><br/>
-              • พิโกไฟแนนซ์กู้ได้ไม่เกิน 50,000 บาท / พิโกพลัสไม่เกิน 100,000 บาท<br/>
-              <a href="#" onclick="switchView('calculator'); return false;" style="color:var(--teal-800); font-weight:600;">ทดลองคำนวณดอกเบี้ยที่แท้จริง →</a>
+              • พิโกไฟแนนซ์กู้ได้ไม่เกิน 50,000 บาท / พิโกพลัสไม่เกิน 100,000 บาท
             </div>
           </div>
         </div>
@@ -580,47 +631,7 @@
         <div id="tracking-result-area"></div>
       </section>
 
-      <!-- ==================== VIEW 4: EFFECTIVE INTEREST RATE CALCULATOR ==================== -->
-      <section id="view-calculator" class="view-section">
-        <div class="complaint-layout">
-          <div class="card">
-            <div class="section-heading">
-              <span>🧮 โปรแกรมคำนวณอัตราดอกเบี้ยที่แท้จริง (อ้างอิง 1359.go.th/effectiveRate)</span>
-            </div>
-            <p style="font-size:13.5px; color:var(--slate-600); margin-top:0;">
-              ตรวจสอบว่าสินเชื่อพิโกไฟแนนซ์ที่ท่านกู้คิดดอกเบี้ย รวมค่าปรับ ค่าบริการ และค่าธรรมเนียมใดๆ เกินเพดานกฎหมาย <b>36% ต่อปี</b> (แบบลดต้นลดดอก) หรือไม่
-            </p>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-              <div class="form-group">
-                <label class="form-label">วงเงินกู้ตามสัญญา (บาท)</label>
-                <input id="calc-principal" class="input" type="number" value="40000" min="1000" />
-              </div>
-              <div class="form-group">
-                <label class="form-label">ค่าธรรมเนียมที่ถูกหักล่วงหน้า (บาท)</label>
-                <input id="calc-upfront" class="input" type="number" value="4000" min="0" />
-              </div>
-              <div class="form-group">
-                <label class="form-label">ยอดผ่อนชำระต่องวด (บาท)</label>
-                <input id="calc-payment" class="input" type="number" value="4500" min="100" />
-              </div>
-              <div class="form-group">
-                <label class="form-label">จำนวนงวด (เดือน)</label>
-                <input id="calc-months" class="input" type="number" value="12" min="1" max="120" />
-              </div>
-            </div>
-            <button class="btn btn-primary btn-block" style="padding:11px;" onclick="calculateEIR()">คำนวณอัตราดอกเบี้ยที่แท้จริง (EIR)</button>
-          </div>
-
-          <div class="card" id="calc-result-card">
-            <h3 style="margin-top:0; color:var(--teal-900);">ผลการคำนวณเบื้องต้น</h3>
-            <div id="calc-result-body" style="color:var(--slate-600); font-size:14px;">
-              กดปุ่มคำนวณเพื่อตรวจสอบอัตราดอกเบี้ยที่แท้จริงเทียบกับเพดานพิโกไฟแนนซ์ 36% ต่อปี
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== VIEW 5: OFFICER LOGIN + REGULATOR DASHBOARD ==================== -->
+      <!-- ==================== VIEW 4: OFFICER LOGIN + REGULATOR DASHBOARD ==================== -->
       <section id="view-officer" class="view-section">
         <!-- Officer Login Gate -->
         <div id="officer-login-view" class="officer-login-wrap">

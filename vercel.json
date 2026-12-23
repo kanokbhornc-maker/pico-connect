@@ -5,7 +5,6 @@
     { "source": "/officer", "destination": "/index.html" },
     { "source": "/complaint", "destination": "/index.html" },
     { "source": "/tracking", "destination": "/index.html" },
-    { "source": "/calculator", "destination": "/index.html" },
     { "source": "/case/(.*)", "destination": "/index.html" }
   ]
 }
