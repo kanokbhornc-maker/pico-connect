@@ -117,12 +117,16 @@ async function loadOfficerDashboard() {
   }
   const data = await res.json();
 
-  // KPI strip
+  // KPI strip & Alert badges
   document.getElementById("kpi-red").textContent = data.summary.red;
   document.getElementById("kpi-yellow").textContent = data.summary.yellow;
   document.getElementById("kpi-green").textContent = data.summary.green;
   const complaintsBadge = document.getElementById("kpi-complaints-badge");
   if (complaintsBadge) complaintsBadge.textContent = `${data.summary.total_complaints} เคสในระบบ`;
+  const newBadge = document.getElementById("officer-new-cases-badge");
+  if (newBadge) newBadge.textContent = `🆕 เคสใหม่รอคัดกรอง: ${data.summary.new_alert_companies || 0} บริษัท`;
+  const revBadge = document.getElementById("officer-review-due-badge");
+  if (revBadge) revBadge.textContent = `📅 ใกล้ทบทวนใบอนุญาต: ${data.summary.review_due_soon_count || 0} บริษัท`;
   document.getElementById("red-banner-count").textContent = `พบ ${data.summary.red} ราย (แสดง 3 รายวิกฤตบนสุด)`;
 
   // Critical Red Headline Banner (Slide 7)
@@ -132,9 +136,10 @@ async function loadOfficerDashboard() {
   } else {
     redEl.innerHTML = data.red_headline.slice(0, 3).map(op => `
       <div class="critical-card" onclick="openDossier(${op.id})">
-        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
           <span class="dot-status dot-red" style="width:14px; height:14px; margin:0;"></span>
           <b style="font-size:15px;">${esc(op.name)}</b>
+          ${op.has_new_case ? `<span class="badge-new-alert" title="มีเคสร้องเรียนใหม่รอคัดกรอง ${op.new_case_count} เคส">NEW</span>` : ""}
         </div>
         <div style="font-size:12.5px; color:var(--slate-600);">
           คะแนน <b>${op.total_score}</b> · เคสที่ยืนยัน <b>${op.verified_count}</b> · จ.${esc(op.province_name)}
@@ -149,16 +154,24 @@ async function loadOfficerDashboard() {
   // Operator Registry Table
   const tbody = document.getElementById("officer-table-body");
   if (!data.operators.length) {
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:26px; color:var(--slate-500);">ไม่พบผู้ประกอบการตามเงื่อนไขที่กรอง</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:26px; color:var(--slate-500);">ไม่พบผู้ประกอบการตามเงื่อนไขที่กรอง</td></tr>`;
   } else {
-    tbody.innerHTML = data.operators.map(op => `
+    tbody.innerHTML = data.operators.map(op => {
+      const reviewBtnCls = op.review_due_soon ? "btn-review-due" : "btn-review-normal";
+      const reviewBtnText = op.review_due_soon
+        ? `🔔 แจ้งเตือนทบทวน (อีก ${op.days_until_review} วัน)`
+        : `🔔 แจ้งเตือนทบทวนใบอนุญาต`;
+      return `
       <tr>
         <td>
           <div style="display:flex; align-items:center; gap:8px;">
             <span class="dot-status ${RISK_DOT_CLASS[op.risk_level] || "dot-slate"}" style="width:13px; height:13px; margin:0; flex-shrink:0;"></span>
             <div>
-              <b>${esc(op.name)}</b>
-              <div style="font-size:11.5px; color:var(--slate-500);">${esc(op.license_no)}</div>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <b>${esc(op.name)}</b>
+                ${op.has_new_case ? `<span class="badge-new-alert" title="มีเคสร้องเรียนใหม่รอคัดกรอง ${op.new_case_count} เคส">NEW</span>` : ""}
+              </div>
+              <div style="font-size:11.5px; color:var(--slate-500);">${esc(op.license_no)}${op.has_new_case ? ` · <span style="color:#DC2626; font-weight:600;">มีเคสใหม่ ${op.new_case_count} เคส</span>` : ""}</div>
             </div>
           </div>
         </td>
@@ -171,13 +184,22 @@ async function loadOfficerDashboard() {
         <td><b>${op.case_count_90d}</b></td>
         <td><span class="badge ${RISK_BADGE_CLASS[op.risk_level] || "badge-slate"}">${esc(op.risk_label)}</span></td>
         <td>
+          <div style="font-size:11.5px; color:${op.review_due_soon ? "#B45309" : "var(--slate-500)"}; font-weight:${op.review_due_soon ? "700" : "400"}; margin-bottom:4px;">
+            ครบกำหนด: ${esc(op.annual_review_due_date || "-")}
+          </div>
+          <button class="btn btn-sm ${reviewBtnCls}" onclick="openLicenseReviewModal(${op.id}, '${esc(op.name).replace(/'/g, "\\'")}', '${esc(op.license_no)}', '${esc(op.annual_review_due_date || "-")}', ${op.days_until_review ?? 0})">
+            ${reviewBtnText}
+          </button>
+        </td>
+        <td>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="btn btn-primary btn-sm" onclick="openDossier(${op.id})">ดูหลักฐาน</button>
             <a class="btn btn-sm" href="/api/officer/companies/${op.id}/export-excel?token=${encodeURIComponent(OFFICER.token)}" style="text-decoration:none; border-color:#15803D; color:#15803D;" title="ดาวน์โหลดรายชื่อผู้ร้องเรียนบริษัทนี้เป็น Excel (.xlsx)">📊 Excel</a>
           </div>
         </td>
       </tr>
-    `).join("");
+    `;
+    }).join("");
   }
 
   // Unassigned / Impersonation complaints
@@ -462,8 +484,45 @@ async function triggerOfficerAction(operatorId, actionType) {
   const data = await res.json();
   if (res.ok) {
     showToast(`บันทึกการดำเนินการสำเร็จ: ${data.note}`);
-    openDossier(operatorId, OFFICER.selectedComplaintId);
+    if (OFFICER.currentCompanyId === operatorId && document.getElementById("officer-dossier-view").style.display !== "none") {
+      openDossier(operatorId, OFFICER.selectedComplaintId);
+    } else {
+      loadOfficerDashboard();
+    }
   } else {
     showToast(data.error || "ดำเนินการไม่สำเร็จ");
   }
+}
+
+function openLicenseReviewModal(operatorId, companyName, licenseNo, dueDate, daysLeft) {
+  const urgencyBadge = daysLeft <= 60
+    ? `<span class="badge badge-amber" style="font-size:12.5px;">⚠️ ใกล้ครบกำหนดทบทวน (อีก ${daysLeft} วัน)</span>`
+    : `<span class="badge badge-teal" style="font-size:12.5px;">📅 รอบทบทวนปกติ (อีก ${daysLeft} วัน)</span>`;
+
+  openModal("🔔 แจ้งเตือนมาตรการทบทวนใบอนุญาตประจำปี", `
+    <div style="font-size:14px; line-height:1.6;">
+      <div style="padding:12px 14px; background:#FFFBEB; border:1px solid #FDE68A; border-radius:10px; margin-bottom:14px;">
+        <div style="font-weight:700; font-size:16px; color:#92400E;">${esc(companyName)}</div>
+        <div style="font-size:13px; color:#78350F; margin-top:4px;">
+          เลขที่ใบอนุญาต: <b>${esc(licenseNo)}</b> · กำหนดครบรอบทบทวนประจำปี: <b>${esc(dueDate)}</b>
+        </div>
+        <div style="margin-top:6px;">${urgencyBadge}</div>
+      </div>
+
+      <div style="font-weight:700; color:var(--brand); margin-bottom:6px;">รายการตรวจสอบตามมาตรการทบทวนใบอนุญาตประจำปี สศค.</div>
+      <ul style="margin:0 0 14px 18px; padding:0; font-size:13px; color:var(--slate-700);">
+        <li>ตรวจสอบทุนจดทะเบียนที่ชำระแล้วและการดำรงคุณสมบัติกรรมการ/ผู้ถือหุ้น</li>
+        <li>ตรวจสอบประวัติการส่งรายงาน e-Report และข้อมูลสินเชื่อประจำเดือนครบถ้วน</li>
+        <li>ตรวจสอบสถิติเรื่องร้องเรียนย้อนหลัง 12 เดือน และผลการแก้ไขข้อร้องเรียน</li>
+        <li>ตรวจสอบการปล่อยสินเชื่อให้อยู่ในเขตจังหวัดและเพดานดอกเบี้ยตามประกาศ กค.</li>
+      </ul>
+
+      <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+        <button class="btn" onclick="closeModal()">ปิด</button>
+        <button class="btn btn-primary" onclick="closeModal(); triggerOfficerAction(${operatorId}, 'license_review_alert')">
+          📨 ส่งแจ้งเตือนมาตรการทบทวนใบอนุญาตทันที
+        </button>
+      </div>
+    </div>
+  `);
 }

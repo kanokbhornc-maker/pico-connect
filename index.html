@@ -302,17 +302,17 @@
               </div>
               <div style="margin-top:8px; display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--ink-muted); padding:0 6px;">
                 <span>พิกัดจริงครบ 77 จังหวัด</span>
-                <span id="selected-province-pill" class="badge badge-teal">ศรีสะเกษ</span>
+                <span id="selected-province-pill" class="badge badge-teal">นครศรีธรรมราช</span>
               </div>
             </div>
 
             <div style="margin-top:12px; font-size:12px; font-weight:600; color:var(--slate-600);">จังหวัดนำร่องและจังหวัดยอดนิยม:</div>
             <div class="pilot-chips" id="quick-province-chips">
-              <button class="pilot-chip active" onclick="selectProvince('sisaket')">⭐ ศรีสะเกษ (นำร่อง)</button>
-              <button class="pilot-chip" onclick="selectProvince('suphan-buri')">⭐ สุพรรณบุรี (นำร่อง)</button>
+              <button class="pilot-chip active" onclick="selectProvince('nakhon-si-thammarat')">⭐ นครศรีธรรมราช (นำร่อง)</button>
               <button class="pilot-chip" onclick="selectProvince('nakhon-ratchasima')">นครราชสีมา</button>
               <button class="pilot-chip" onclick="selectProvince('bangkok')">กรุงเทพมหานคร</button>
               <button class="pilot-chip" onclick="selectProvince('chiang-mai')">เชียงใหม่</button>
+              <button class="pilot-chip" onclick="selectProvince('sisaket')">ศรีสะเกษ</button>
               <button class="pilot-chip" onclick="selectProvince('all')">ทุกจังหวัดทั่วประเทศ</button>
             </div>
           </div>
@@ -320,13 +320,13 @@
           <!-- Center: Licensed Operators Directory -->
           <div class="card">
             <div class="section-heading">
-              <span id="dir-heading-title">ผู้ประกอบการที่ได้รับอนุญาต · จ.ศรีสะเกษ</span>
+              <span id="dir-heading-title">ผู้ประกอบการที่ได้รับอนุญาต · จ.นครศรีธรรมราช</span>
               <span id="dir-count-badge" style="font-size:13px; background:rgba(255,255,255,0.18); padding:2px 10px; border-radius:999px;">0 ราย</span>
             </div>
 
             <div class="dir-toolbar">
               <div class="search-row">
-                <input id="public-search-input" class="input" type="text" placeholder="ค้นหาชื่อนิติบุคคล, อำเภอ, จังหวัด หรือเลขที่ใบอนุญาต (เช่น พก.33)..." />
+                <input id="public-search-input" class="input" type="text" placeholder="ค้นหาชื่อนิติบุคคล, อำเภอ, จังหวัด หรือเลขที่ใบอนุญาต (เช่น พก.80)..." />
                 <button class="btn btn-primary" onclick="loadPublicOperators()">ค้นหา</button>
               </div>
               <div class="status-filter-tabs">
@@ -358,7 +358,7 @@
                 <span>กดแจ้งเรื่องร้องเรียน</span>
               </button>
               <div style="text-align:center; font-size:12px; color:var(--slate-600); margin-top:8px;">
-                แนบหลักฐานออนไลน์ · ยืนยันตัวตน ThaiD หรือกรอกข้อมูลเอง · ได้เลขเคสทันที
+                แนบหลักฐานออนไลน์ · ยืนยันตัวตน เป๋าตัง / ทางรัฐ / ThaiD · ลงนามรับรองคำร้องได้ทันที
               </div>
             </div>
 
@@ -391,7 +391,7 @@
         <div style="margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <div>
             <h1 style="margin:0; font-size:22px; color:var(--teal-900);">หน้าร้องเรียนผู้ประกอบการ (Guided Complaint)</h1>
-            <div style="font-size:13.5px; color:var(--slate-600);">เลือกประเด็น → แนบหลักฐานตาม Guideline → ยืนยันตัวตน (ThaiD หรือกรอกเอง) → ส่งเรื่องรับเลขเคส</div>
+            <div style="font-size:13.5px; color:var(--slate-600);">เลือกประเด็น → แนบหลักฐานตาม Guideline → ยืนยันตัวตน (เป๋าตัง / ทางรัฐ / ThaiD หรือกรอกเอง) → สรุปเอกสาร ลงนาม &amp; ยินยอม PDPA → ส่งเรื่อง</div>
           </div>
           <button class="btn" onclick="switchView('home')">← กลับหน้าค้นหา</button>
         </div>
@@ -426,8 +426,31 @@
               </div>
 
               <div class="form-group">
-                <label class="form-label">รายละเอียดเหตุการณ์ <span style="color:var(--danger);">*</span></label>
-                <textarea id="cmp-description" class="textarea" rows="3" required placeholder="ระบุวันเวลา ยอดเงินกู้ อัตราดอกเบี้ยที่ถูกเรียกเก็บ หรือพฤติการณ์ที่พบ..."></textarea>
+                <label class="form-label">พฤติการณ์ที่ควรทราบ (เพื่อเป็นประโยชน์ต่อสำนวนและการดำเนินการ)</label>
+                <select id="cmp-circumstance" class="select">
+                  <option value="">-- เลือกพฤติการณ์ที่ควรทราบ (ถ้ามี) --</option>
+                  <option value="ถูกหักค่าธรรมเนียม/เงินต้นล่วงหน้าก่อนรับเงินจริง">ถูกหักค่าธรรมเนียม/เงินต้นล่วงหน้าก่อนรับเงินจริง</option>
+                  <option value="ถูกบังคับสมัครบริการเสริม/ค่าขยายเวลาเพื่อหลีกเลี่ยงเพดานดอกเบี้ย">ถูกบังคับสมัครบริการเสริม/ค่าขยายเวลาเพื่อหลีกเลี่ยงเพดานดอกเบี้ย</option>
+                  <option value="ปล่อยกู้ผ่านแอปพลิเคชัน/ไลน์ นอกเขตจังหวัดที่ได้รับอนุญาต">ปล่อยกู้ผ่านแอปพลิเคชัน/ไลน์ นอกเขตจังหวัดที่ได้รับอนุญาต</option>
+                  <option value="ถูกทวงถามหนี้ถี่ผิดปกติ ข่มขู่ หรือโทรหาบุคคลที่สาม/ที่ทำงาน">ถูกทวงถามหนี้ถี่ผิดปกติ ข่มขู่ หรือโทรหาบุคคลที่สาม/ที่ทำงาน</option>
+                  <option value="ผู้ให้กู้ขอสิทธิ์เข้าถึงสมุดโทรศัพท์ รูปภาพ หรือพิกัดในมือถือเกินจำเป็น">ผู้ให้กู้ขอสิทธิ์เข้าถึงสมุดโทรศัพท์ รูปภาพ หรือพิกัดในมือถือเกินจำเป็น</option>
+                  <option value="ไม่ได้รับคู่ฉบับสัญญา ใบแจ้งหนี้ หรือใบเสร็จรับเงิน">ไม่ได้รับคู่ฉบับสัญญา ใบแจ้งหนี้ หรือใบเสร็จรับเงิน</option>
+                  <option value="แอบอ้างชื่อหรือเลขที่ใบอนุญาตของผู้ประกอบการพิโกไฟแนนซ์รายอื่น">แอบอ้างชื่อหรือเลขที่ใบอนุญาตของผู้ประกอบการพิโกไฟแนนซ์รายอื่น</option>
+                  <option value="อื่นๆ (ระบุในรายละเอียดเหตุการณ์ด้านล่าง)">อื่นๆ (ระบุในรายละเอียดเหตุการณ์ด้านล่าง)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+                  <label class="form-label" style="margin-bottom:0;">รายละเอียดเหตุการณ์ <span style="color:var(--danger);">*</span></label>
+                  <button type="button" id="stt-toggle-btn" class="stt-btn" onclick="toggleSpeechToText()">
+                    🎙️ พูดเพื่อพิมพ์ข้อความ (Speech-to-Text)
+                  </button>
+                </div>
+                <textarea id="cmp-description" class="textarea" rows="4" required placeholder="พิมพ์หรือกดปุ่มไมโครโฟนเพื่อพูดอธิบายวันเวลา ยอดเงินกู้ อัตราดอกเบี้ยที่ถูกเรียกเก็บ หรือพฤติการณ์ที่พบ..."></textarea>
+                <div id="stt-status-bar" style="font-size:12px; color:var(--slate-500); margin-top:4px;">
+                  💡 รองรับการพิมพ์ด้วยเสียงภาษาไทย (Speech-to-Text) และสามารถพิมพ์แก้ไขข้อความที่แปลงจากเสียงได้ทันทีหากระบบจับเสียงคลาดเคลื่อน
+                </div>
               </div>
 
               <!-- Step 2: Evidence Upload (REQUIRED *) -->
@@ -451,16 +474,16 @@
                 </div>
               </div>
 
-              <!-- Step 3: Identity Verification (ThaiD OR Manual Entry below) -->
+              <!-- Step 3: Identity Verification (3-Channel e-KYC Pop-up OR Manual Entry below) -->
               <div class="form-group">
-                <label class="form-label">3. ยืนยันตัวตนผู้ร้องเรียน <span style="color:var(--danger);">*</span></label>
+                <label class="form-label">3. ยืนยันตัวตนผู้ร้องเรียน (e-KYC หรือกรอกข้อมูลเอง) <span style="color:var(--danger);">*</span></label>
                 <div style="padding:12px 14px; border:1px solid var(--slate-200); border-radius:10px; background:#F8FAFC; margin-bottom:12px;">
                   <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-                    <button type="button" id="thaid-btn" class="btn btn-navy" style="padding:9px 16px;" onclick="openThaiDModal()">
-                      🪪 ยืนยันตัวตนผ่าน ThaiD (ดึงข้อมูลอัตโนมัติ)
+                    <button type="button" id="thaid-btn" class="btn btn-navy" style="padding:9px 16px;" onclick="openKycModal()">
+                      🔐 ยืนยันตัวตนดิจิทัล (เป๋าตัง / ทางรัฐ / ThaiD)
                     </button>
                     <div id="thaid-status-text" style="font-size:13px; color:var(--slate-600);">
-                      หรือกรอกข้อมูลยืนยันตัวตนด้วยตนเองด้านล่าง
+                      เลือกเชื่อม e-KYC ผ่าน เป๋าตัง, ทางรัฐ, ThaiD หรือกรอกข้อมูลด้วยตนเองด้านล่าง
                     </div>
                   </div>
                 </div>
@@ -493,7 +516,7 @@
               </div>
 
               <button type="submit" id="cmp-submit-btn" class="btn btn-primary btn-block" style="padding:13px; font-size:16px;">
-                4. ส่งเรื่องร้องเรียนและรับเลขเคส
+                4. ตรวจสอบสรุปคำร้อง (เอกสาร) ลงนาม &amp; ยืนยัน PDPA
               </button>
             </form>
           </div>
@@ -511,7 +534,7 @@
               <tbody></tbody>
             </table>
             <div style="margin-top:14px; font-size:12.5px; color:var(--slate-600); line-height:1.6;">
-              • สามารถเลือกยืนยันตัวตนผ่าน <b>ThaiD</b> เพื่อดึงข้อมูลอัตโนมัติ หรือกรอกเลขบัตรประชาชนและที่อยู่ด้วยตนเอง<br/>
+              • สามารถเลือกยืนยันตัวตนผ่าน <b>เป๋าตัง / ทางรัฐ / ThaiD</b> เพื่อดึงข้อมูลอัตโนมัติ หรือกรอกเลขบัตรประชาชนและที่อยู่ด้วยตนเอง<br/>
               • ข้อมูลของท่านจะถูกเก็บรักษาเป็นความลับตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล (PDPA)
             </div>
           </div>
@@ -590,6 +613,8 @@
               <div style="font-size:13px; color:var(--slate-600);">เฝ้าระวังผู้ประกอบการ 1,200+ รายทั่วประเทศ · สีสถานะใช้ภายใน สศค. เท่านั้น (คะแนน 0–100 ถ่วงความรุนแรง + Hard Trigger)</div>
             </div>
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span id="officer-new-cases-badge" class="badge badge-red" style="padding:6px 12px; font-size:12.5px;">🆕 เคสใหม่รอคัดกรอง: 0 ราย</span>
+              <span id="officer-review-due-badge" class="badge badge-amber" style="padding:6px 12px; font-size:12.5px;">📅 ใกล้ทบทวนใบอนุญาต: 0 ราย</span>
               <span id="kpi-complaints-badge" class="badge badge-slate" style="padding:6px 12px; font-size:12.5px;">0 เคสในระบบ</span>
               <span id="officer-user-badge" class="badge badge-teal" style="padding:6px 12px; font-size:12.5px;">👤 เจ้าหน้าที่ สศค.</span>
               <button class="btn btn-navy btn-sm" onclick="loadOfficerDashboard()">🔄 รีเฟรชข้อมูล</button>
@@ -650,6 +675,7 @@
                     <th>คะแนน (0–100)</th>
                     <th>เคส 90 วัน</th>
                     <th>สถานะ</th>
+                    <th>ทบทวนใบอนุญาตประจำปี</th>
                     <th>หลักฐาน</th>
                   </tr>
                 </thead>

@@ -293,13 +293,22 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
     def handle_thaid_verify(self):
         body = self.read_json_body()
         national_id = re.sub(r"\D", "", str(body.get("national_id") or ""))
-        full_name = (body.get("full_name") or "ผู้ใช้งานยืนยันตัวตน ThaiD").strip()
+        provider = (body.get("provider") or "thaid").strip().lower()
+        provider_map = {
+            "paotang": ("PAOTANG", "เป๋าตัง (Paotang)"),
+            "thangrat": ("THANGRAT", "ทางรัฐ (DGA)"),
+            "thaid": ("THAID", "ThaiD (กรมการปกครอง)"),
+        }
+        prefix, provider_label = provider_map.get(provider, ("THAID", "ThaiD (กรมการปกครอง)"))
+        full_name = (body.get("full_name") or f"ผู้ใช้งานยืนยันตัวตน {provider_label}").strip()
         if len(national_id) != 13:
-            return self.send_json({"error": "กรุณากรอกเลขประจำตัวประชาชน 13 หลัก (จำลอง ThaiD)"}, 400)
-        ref = f"THAID-69-{uuid.uuid4().hex[:6].upper()}"
+            return self.send_json({"error": f"กรุณากรอกเลขประจำตัวประชาชน 13 หลัก ({provider_label})"}, 400)
+        ref = f"{prefix}-69-{uuid.uuid4().hex[:6].upper()}"
         formatted_nid = f"{national_id[0]}-{national_id[1:5]}-{national_id[5:10]}-{national_id[10:12]}-{national_id[12]}"
         self.send_json({
             "verified": True,
+            "provider": provider if provider in provider_map else "thaid",
+            "provider_label": provider_label,
             "thaid_ref": ref,
             "full_name": full_name,
             "national_id": formatted_nid,
@@ -322,6 +331,17 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
             return self.send_json({"error": "กรุณาแนบหลักฐานประกอบอย่างน้อย 1 ไฟล์ (ข้อ 2)"}, 400)
 
         thaid_verified = bool(body.get("thaid_verified"))
+        kyc_provider = (body.get("kyc_provider") or ("thaid" if thaid_verified else "manual")).strip().lower()
+        circumstance = (body.get("circumstance") or "").strip()
+        pdpa_consent = 1 if body.get("pdpa_consent") else 0
+        signoff_name = (body.get("signoff_name") or "").strip()
+        signoff_timestamp = (body.get("signoff_timestamp") or db.now_thai_str()).strip()
+
+        if not pdpa_consent:
+            return self.send_json({"error": "กรุณากดยินยอมนโยบายคุ้มครองข้อมูลส่วนบุคคล (PDPA) ก่อนส่งคำร้อง"}, 400)
+        if not signoff_name:
+            return self.send_json({"error": "กรุณาลงลายมือชื่ออิเล็กทรอนิกส์ (Sign-off) ยืนยันคำร้องก่อนส่ง"}, 400)
+
         complainant_name = (body.get("complainant_name") or "").strip()
         complainant_national_id = (body.get("complainant_national_id") or "").strip()
         nid_digits = re.sub(r"\D", "", complainant_national_id)
@@ -332,15 +352,15 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
         if not thaid_verified:
             if not complainant_name or len(nid_digits) != 13 or not complainant_phone or not complainant_address:
                 return self.send_json({
-                    "error": "กรุณายืนยันตัวตนผ่าน ThaiD หรือกรอก ชื่อ-นามสกุล เลขบัตรประชาชน 13 หลัก เบอร์โทร และที่อยู่ตามทะเบียนบ้านให้ครบถ้วน"
+                    "error": "กรุณายืนยันตัวตนผ่าน e-KYC (เป๋าตัง/ทางรัฐ/ThaiD) หรือกรอก ชื่อ-นามสกุล เลขบัตรประชาชน 13 หลัก เบอร์โทร และที่อยู่ตามทะเบียนบ้านให้ครบถ้วน"
                 }, 400)
             complainant_national_id = f"{nid_digits[0]}-{nid_digits[1:5]}-{nid_digits[5:10]}-{nid_digits[10:12]}-{nid_digits[12]}"
 
         operator_id = body.get("operator_id")
         operator_name_input = (body.get("operator_name") or "").strip()
-        province_name = (body.get("province_name") or "ศรีสะเกษ").strip()
+        province_name = (body.get("province_name") or "นครศรีธรรมราช").strip()
         description = (body.get("description") or "").strip()
-        thaid_ref = (body.get("thaid_ref") or (f"MANUAL-{uuid.uuid4().hex[:6].upper()}" if not thaid_verified else f"THAID-69-{uuid.uuid4().hex[:6].upper()}")).strip()
+        thaid_ref = (body.get("thaid_ref") or (f"MANUAL-{uuid.uuid4().hex[:6].upper()}" if not thaid_verified else f"KYC-69-{uuid.uuid4().hex[:6].upper()}")).strip()
 
         conn = db.get_conn()
         if operator_id:
@@ -369,21 +389,25 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
             f"เจ้าหน้าที่ สศค. จะตรวจสอบหลักฐานภายใน 3 วันทำการ · {issue_info['legal_note']}"
         )
 
+        kyc_labels = {"paotang": "เป๋าตัง", "thangrat": "ทางรัฐ", "thaid": "ThaiD", "manual": "กรอกข้อมูลด้วยตนเอง"}
+        kyc_lbl = kyc_labels.get(kyc_provider, "กรอกข้อมูลด้วยตนเอง")
         cur = conn.cursor()
         cur.execute("""
             INSERT INTO complaints (
-                case_code, operator_id, operator_name_input, province_name, issue_type, issue_custom,
+                case_code, operator_id, operator_name_input, province_name, issue_type, issue_custom, circumstance,
                 description, complainant_name, complainant_national_id, complainant_phone, complainant_address, complainant_work_address,
-                thaid_verified, thaid_ref,
+                kyc_provider, thaid_verified, thaid_ref,
                 evidence_grade, verified_by_officer, step, officer_advice,
+                pdpa_consent, signoff_name, signoff_timestamp,
                 created_at, updated_at
-            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         """, (
             case_code, operator_id, operator_name_input or "ไม่ระบุผู้ประกอบการ / แอบอ้าง",
-            province_name, issue_type, issue_custom, description,
-            complainant_name or "ผู้ร้องเรียนผ่าน ThaiD", complainant_national_id, complainant_phone,
+            province_name, issue_type, issue_custom, circumstance, description,
+            complainant_name or f"ผู้ร้องเรียนผ่าน {kyc_lbl}", complainant_national_id, complainant_phone,
             complainant_address or f"จ.{province_name}", complainant_work_address,
-            1 if thaid_verified else 0, thaid_ref, initial_grade, 0, 1, default_advice, now_str, now_str
+            kyc_provider, 1 if thaid_verified else 0, thaid_ref, initial_grade, 0, 1, default_advice,
+            pdpa_consent, signoff_name, signoff_timestamp, now_str, now_str
         ))
         complaint_id = cur.lastrowid
 
@@ -393,7 +417,7 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
         """, (
             complaint_id,
             complainant_name or "ผู้ร้องเรียน",
-            f"ยื่นคำร้องประเด็น '{display_issue}' พร้อมแนบไฟล์หลักฐาน {len(files)} ไฟล์ ({'ยืนยันตัวตนผ่าน ThaiD' if thaid_verified else 'กรอกข้อมูลยืนยันตัวตนด้วยตนเอง'})",
+            f"ยื่นคำร้องประเด็น '{display_issue}' พร้อมแนบไฟล์หลักฐาน {len(files)} ไฟล์ (ยืนยันตัวตน: {kyc_lbl} · ลงนามอิเล็กทรอนิกส์: {signoff_name} เวลา {signoff_timestamp})",
             now_str
         ))
 
@@ -691,12 +715,21 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
                 by_op.setdefault(c["operator_id"], []).append(c)
 
         enriched = []
-        summary = {"red": 0, "yellow": 0, "green": 0, "total_tracked": len(ops), "total_complaints": len(all_complaints)}
+        summary = {"red": 0, "yellow": 0, "green": 0, "total_tracked": len(ops), "total_complaints": len(all_complaints), "new_alert_companies": 0, "review_due_soon_count": 0}
 
         for op in ops:
             op_complaints = by_op.get(op["id"], [])
             risk = db.compute_operator_risk(op, op_complaints)
             summary[risk["risk_level"]] += 1
+
+            new_case_count = sum(1 for c in op_complaints if (c["step"] == 1 or not c["verified_by_officer"]))
+            has_new_case = new_case_count > 0
+            if has_new_case:
+                summary["new_alert_companies"] += 1
+
+            review_info = db.compute_annual_review(op["open_date"])
+            if review_info["review_due_soon"] and op["license_status"] == "active":
+                summary["review_due_soon_count"] += 1
 
             issue_types = list({c["issue_type"] for c in op_complaints})
             item = {
@@ -708,16 +741,20 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
                 "province_id": op["province_id"],
                 "province_name": op["province_name"],
                 "district": op["district"],
+                "open_date": op["open_date"],
                 "license_status": op["license_status"],
                 "no_show_count": op["no_show_count"],
                 "issue_types": issue_types,
+                "new_case_count": new_case_count,
+                "has_new_case": has_new_case,
+                **review_info,
                 **risk
             }
             enriched.append(item)
 
-        # Sort: Red first, then Yellow, then Green; highest score first
+        # Sort: Red first, then Yellow, then Green; NEW cases prioritized within same tier
         rank = {"red": 0, "yellow": 1, "green": 2}
-        enriched.sort(key=lambda x: (rank.get(x["risk_level"], 9), -x["total_score"], -x["case_count_90d"]))
+        enriched.sort(key=lambda x: (rank.get(x["risk_level"], 9), 0 if x["has_new_case"] else 1, -x["total_score"], -x["case_count_90d"]))
 
         red_headline = [x for x in enriched if x["risk_level"] == "red"][:6]
 
@@ -854,6 +891,10 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
         elif action_type == "record_measure":
             if not note:
                 note = "บันทึกมาตรการกำกับดูแล / สั่งแก้ไขการประกอบธุรกิจ"
+        elif action_type == "license_review_alert":
+            review_info = db.compute_annual_review(op["open_date"])
+            if not note:
+                note = f"แจ้งเตือนมาตรการทบทวนใบอนุญาตประจำปี (ครบกำหนดทบทวนวันที่ {review_info['annual_review_due_date']} · เหลืออีก {review_info['days_until_review']} วัน) — ส่งหนังสือแจ้งผู้ประกอบการเตรียมเอกสารตรวจสอบคุณสมบัติแล้ว"
         else:
             conn.close()
             return self.send_json({"error": "ไม่รองรับประเภทการดำเนินการนี้"}, 400)

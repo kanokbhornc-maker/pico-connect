@@ -3,10 +3,11 @@ const APP = {
   provinces: [],
   issues: [],
   caseSteps: [],
-  selectedProvinceId: "sisaket",
+  selectedProvinceId: "nakhon-si-thammarat",
   publicStatusFilter: "active",
   uploadedFiles: [], // { checklist_item, name, type, size, data_base64 }
-  thaid: { verified: false, ref: "", full_name: "", masked_id: "" },
+  thaid: { verified: false, provider: "manual", provider_label: "", ref: "", full_name: "", national_id: "", masked_id: "" },
+  pendingComplaintPayload: null,
   currentCase: null,
 };
 
@@ -228,7 +229,7 @@ function populateComplaintFormMeta() {
 
   const provSel = document.getElementById("cmp-province");
   const sortedProvs = [...APP.provinces].sort((a, b) => a.name.localeCompare(b.name, "th"));
-  provSel.innerHTML = sortedProvs.map(p => `<option value="${p.id}" ${p.id === "sisaket" ? "selected" : ""}>${esc(p.name)}</option>`).join("");
+  provSel.innerHTML = sortedProvs.map(p => `<option value="${p.id}" ${p.id === "nakhon-si-thammarat" ? "selected" : ""}>${esc(p.name)}</option>`).join("");
 
   // Guideline Reference Table (Slide 5)
   const tbody = document.querySelector("#guideline-ref-table tbody");
@@ -360,39 +361,97 @@ function removeEvidenceFile(idx) {
   renderEvidenceChecklist();
 }
 
-// Simulated ThaiD Verification Modal
-function openThaiDModal() {
-  openModal("ยืนยันตัวตนผ่านแอปพลิเคชัน ThaiD (จำลอง Prototype)", `
-    <div style="text-align:center; padding:6px 0 14px;">
-      <div style="display:inline-block; padding:12px 20px; background:#1B365D; color:#fff; border-radius:12px; font-weight:700; font-size:16px; margin-bottom:10px;">
-        🪪 DOPA ThaiD Digital Identity
-      </div>
-      <div style="font-size:13px; color:var(--slate-600);">
-        สำหรับ Prototype สามารถกรอกเลขบัตรประชาชนจำลอง 13 หลัก หรือกดปุ่มทดสอบเพื่อยืนยันตัวตน
-      </div>
+// ==================== 3-CHANNEL e-KYC POP-UP (เป๋าตัง / ทางรัฐ / ThaiD) ====================
+const KYC_CHANNELS = {
+  paotang: {
+    id: "paotang",
+    name: "เป๋าตัง (Paotang ID)",
+    org: "ธนาคารกรุงไทย · เชื่อมต่อยืนยันตัวตนดิจิทัล",
+    icon: "💙",
+    color: "#009FE3",
+    bg: "#E6F6FD",
+    sampleNid: "1809900412581",
+    sampleName: "นายสมศักดิ์ เป๋าตังยืนยัน"
+  },
+  thangrat: {
+    id: "thangrat",
+    name: "ทางรัฐ (Thang Rat)",
+    org: "สำนักงานพัฒนารัฐบาลดิจิทัล (DGA)",
+    icon: "🏛️",
+    color: "#0F766E",
+    bg: "#E6FAF8",
+    sampleNid: "1800500821194",
+    sampleName: "นางสาวสุพัตรา ทางรัฐยืนยัน"
+  },
+  thaid: {
+    id: "thaid",
+    name: "ThaiD (กรมการปกครอง)",
+    org: "กระทรวงมหาดไทย · DOPA Digital Identity",
+    icon: "🪪",
+    color: "#1B365D",
+    bg: "#EAF0FA",
+    sampleNid: "1100800123456",
+    sampleName: "นายสมหมาย ยืนยันสิทธิ์"
+  }
+};
+
+function openKycModal() {
+  const cardsHtml = Object.values(KYC_CHANNELS).map(ch => `
+    <button type="button" class="kyc-channel-card" style="border-color:${ch.color}; background:${ch.bg};" onclick="openKycChannelStep('${ch.id}')">
+      <div style="font-size:28px; margin-bottom:6px;">${ch.icon}</div>
+      <div style="font-weight:700; font-size:15px; color:${ch.color};">${esc(ch.name)}</div>
+      <div style="font-size:12px; color:var(--slate-600); margin-top:4px;">${esc(ch.org)}</div>
+      <div style="margin-top:10px; font-size:12px; font-weight:700; color:${ch.color};">เลือกช่องทางนี้ →</div>
+    </button>
+  `).join("");
+
+  openModal("🔐 เลือกช่องทางยืนยันตัวตนดิจิทัล (e-KYC)", `
+    <div style="font-size:13.5px; color:var(--slate-600); margin-bottom:14px;">
+      เลือกแอปพลิเคชันภาครัฐที่ท่านใช้งานเพื่อเชื่อมต่อและดึงข้อมูลยืนยันตัวตนอัตโนมัติ (Prototype Simulation)
     </div>
-    <div class="form-group">
-      <label class="form-label">เลขประจำตัวประชาชน 13 หลัก (จำลอง)</label>
-      <input id="thaid-nid" class="input" value="1100800123456" maxlength="13" />
-    </div>
-    <div class="form-group">
-      <label class="form-label">ชื่อ-นามสกุล</label>
-      <input id="thaid-fullname" class="input" value="นายสมหมาย ยืนยันสิทธิ์" />
-    </div>
-    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:16px;">
-      <button class="btn" onclick="closeModal()">ยกเลิก</button>
-      <button class="btn btn-navy" onclick="confirmThaiD()">ยืนยันตัวตนผ่าน ThaiD</button>
+    <div class="kyc-channel-grid">${cardsHtml}</div>
+    <div style="margin-top:14px; display:flex; justify-content:flex-end;">
+      <button type="button" class="btn" onclick="closeModal()">ยกเลิก (กรอกข้อมูลด้วยตนเอง)</button>
     </div>
   `);
 }
 
-async function confirmThaiD() {
-  const nid = document.getElementById("thaid-nid").value.trim();
-  const fullName = document.getElementById("thaid-fullname").value.trim();
+function openKycChannelStep(providerId) {
+  const ch = KYC_CHANNELS[providerId] || KYC_CHANNELS.thaid;
+  openModal(`ยืนยันตัวตนผ่าน ${ch.name}`, `
+    <div style="text-align:center; padding:6px 0 14px;">
+      <div style="display:inline-block; padding:12px 20px; background:${ch.color}; color:#fff; border-radius:12px; font-weight:700; font-size:16px; margin-bottom:10px;">
+        ${ch.icon} ${esc(ch.name)}
+      </div>
+      <div style="font-size:13px; color:var(--slate-600);">
+        ${esc(ch.org)} · กรอกเลขบัตรประชาชนจำลอง 13 หลัก หรือกดยืนยันเพื่อทดสอบดึงข้อมูล
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">เลขประจำตัวประชาชน 13 หลัก (จำลอง)</label>
+      <input id="kyc-nid" class="input" value="${ch.sampleNid}" maxlength="13" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">ชื่อ-นามสกุล</label>
+      <input id="kyc-fullname" class="input" value="${esc(ch.sampleName)}" />
+    </div>
+    <div style="display:flex; gap:8px; justify-content:space-between; margin-top:16px; flex-wrap:wrap;">
+      <button type="button" class="btn" onclick="openKycModal()">← เปลี่ยนช่องทาง e-KYC</button>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn" onclick="closeModal()">ยกเลิก</button>
+        <button type="button" class="btn btn-primary" style="background:${ch.color}; border-color:${ch.color};" onclick="confirmKyc('${ch.id}')">ยืนยันตัวตนผ่าน ${esc(ch.name)}</button>
+      </div>
+    </div>
+  `);
+}
+
+async function confirmKyc(providerId) {
+  const nid = document.getElementById("kyc-nid").value.trim();
+  const fullName = document.getElementById("kyc-fullname").value.trim();
   const res = await fetch("/api/thaid/verify", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ national_id: nid, full_name: fullName })
+    body: JSON.stringify({ national_id: nid, full_name: fullName, provider: providerId })
   });
   const data = await res.json();
   if (!res.ok) {
@@ -401,18 +460,107 @@ async function confirmThaiD() {
   }
   APP.thaid = {
     verified: true,
+    provider: data.provider || providerId,
+    provider_label: data.provider_label || providerId,
     ref: data.thaid_ref,
     full_name: data.full_name,
     national_id: data.national_id || nid,
     masked_id: data.masked_id
   };
   document.getElementById("thaid-status-text").innerHTML =
-    `<span style="color:var(--green-600); font-weight:700;">✓ ยืนยันผ่าน ThaiD แล้ว (${esc(data.full_name)} · Ref: ${esc(data.thaid_ref)})</span>`;
+    `<span style="color:var(--green-600); font-weight:700;">✓ ยืนยันตัวตนผ่าน ${esc(APP.thaid.provider_label)} แล้ว (${esc(data.full_name)} · Ref: ${esc(data.thaid_ref)})</span>`;
   document.getElementById("cmp-name").value = data.full_name;
   const nidInput = document.getElementById("cmp-national-id");
   if (nidInput) nidInput.value = data.national_id || nid;
   closeModal();
-  showToast("ยืนยันตัวตนผ่าน ThaiD สำเร็จและกรอกข้อมูลให้อัตโนมัติ");
+  showToast(`ยืนยันตัวตนผ่าน ${APP.thaid.provider_label} สำเร็จและกรอกข้อมูลให้อัตโนมัติ`);
+}
+
+// ==================== SPEECH-TO-TEXT (THAI, EDITABLE) ====================
+let STT_RECOGNITION = null;
+let STT_LISTENING = false;
+
+function toggleSpeechToText() {
+  const btn = document.getElementById("stt-toggle-btn");
+  const statusEl = document.getElementById("stt-status-bar");
+  const textarea = document.getElementById("cmp-description");
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SpeechRec) {
+    if (statusEl) {
+      statusEl.innerHTML = `<span style="color:#B45309; font-weight:600;">⚠️ เบราว์เซอร์นี้ไม่รองรับ Web Speech API (แนะนำใช้ Chrome / Edge / Safari) — ท่านสามารถพิมพ์รายละเอียดในช่องด้านบนได้ตามปกติ</span>`;
+    }
+    showToast("เบราว์เซอร์นี้ไม่รองรับการแปลงเสียงเป็นข้อความ");
+    return;
+  }
+
+  if (STT_LISTENING && STT_RECOGNITION) {
+    STT_RECOGNITION.stop();
+    return;
+  }
+
+  const rec = new SpeechRec();
+  rec.lang = "th-TH";
+  rec.continuous = true;
+  rec.interimResults = true;
+  STT_RECOGNITION = rec;
+
+  let baseText = textarea.value;
+  if (baseText && !baseText.endsWith(" ")) baseText += " ";
+
+  rec.onstart = () => {
+    STT_LISTENING = true;
+    if (btn) {
+      btn.classList.add("listening");
+      btn.textContent = "⏹️ กำลังฟังเสียงภาษาไทย... (กดเพื่อหยุด)";
+    }
+    if (statusEl) {
+      statusEl.innerHTML = `<span style="color:#DC2626; font-weight:700;">🔴 กำลังบันทึกเสียงและแปลงเป็นข้อความภาษาไทย... เมื่อพูดเสร็จสามารถพิมพ์แก้ไขคำที่แปลงผิดได้ทันที</span>`;
+    }
+  };
+
+  rec.onresult = (event) => {
+    let finalTranscript = "";
+    let interimTranscript = "";
+    for (let i = 0; i < event.results.length; i++) {
+      const piece = event.results[i][0].transcript;
+      if (event.results[i].isFinal) finalTranscript += piece;
+      else interimTranscript += piece;
+    }
+    textarea.value = baseText + finalTranscript + interimTranscript;
+  };
+
+  rec.onerror = (event) => {
+    if (statusEl) {
+      statusEl.innerHTML = `<span style="color:#B45309;">⚠️ ไม่สามารถรับเสียงได้ (${esc(event.error)}) — ท่านสามารถพิมพ์แก้ไขรายละเอียดได้ตามปกติ</span>`;
+    }
+  };
+
+  rec.onend = () => {
+    STT_LISTENING = false;
+    if (btn) {
+      btn.classList.remove("listening");
+      btn.textContent = "🎙️ พูดเพื่อพิมพ์ข้อความ (Speech-to-Text)";
+    }
+    if (statusEl) {
+      statusEl.innerHTML = `<span style="color:var(--green-600); font-weight:600;">✓ หยุดรับเสียงแล้ว — ท่านสามารถพิมพ์ตรวจสอบและแก้ไขคำในช่องรายละเอียดด้านบนได้ทันที</span>`;
+    }
+    textarea.focus();
+  };
+
+  try {
+    rec.start();
+  } catch (err) {
+    showToast("ไม่สามารถเปิดไมโครโฟนได้");
+  }
+}
+
+// ==================== COMPLAINT FORM -> SUMMARY DOCUMENT + SIGN-OFF + PDPA ====================
+function getThaiNowTimestamp() {
+  const now = new Date();
+  const beYear = now.getFullYear() + 543;
+  const pad = n => String(n).padStart(2, "0");
+  return `${beYear}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 }
 
 async function submitComplaint(e) {
@@ -436,65 +584,224 @@ async function submitComplaint(e) {
   const phoneVal = document.getElementById("cmp-phone").value.trim();
   const addrVal = document.getElementById("cmp-address").value.trim();
   const workAddrVal = document.getElementById("cmp-work-address")?.value.trim() || "";
+  const circumstanceVal = document.getElementById("cmp-circumstance")?.value || "";
+  const descVal = document.getElementById("cmp-description").value.trim();
 
   if (!APP.thaid.verified) {
     const digits = nidVal.replace(/\D/g, "");
     if (!nameVal || digits.length !== 13 || !phoneVal || !addrVal) {
-      showToast("กรุณากรอก ชื่อ-นามสกุล เลขบัตรประชาชน 13 หลัก เบอร์โทร และที่อยู่ตามทะเบียนบ้านให้ครบถ้วน (หรือยืนยันผ่าน ThaiD)");
+      showToast("กรุณากรอก ชื่อ-นามสกุล เลขบัตรประชาชน 13 หลัก เบอร์โทร และที่อยู่ตามทะเบียนบ้านให้ครบถ้วน (หรือยืนยันผ่าน e-KYC)");
       return;
     }
   }
 
   const provId = document.getElementById("cmp-province").value;
   const prov = APP.provinces.find(p => p.id === provId);
-  const opVal = document.getElementById("cmp-operator").value;
+  const opSel = document.getElementById("cmp-operator");
+  const opVal = opSel.value;
   const operatorId = opVal === "custom" ? null : parseInt(opVal, 10);
   const customOpName = document.getElementById("cmp-operator-custom").value.trim();
+  const opDisplayName = operatorId ? (opSel.options[opSel.selectedIndex]?.text || "") : (customOpName || "ผู้ประกอบการไม่ระบุชื่อ / แอบอ้าง");
+  const issueObj = APP.issues.find(i => i.id === issueType);
+  const issueDisplayLabel = issueType === "other" && issueCustom ? `อื่นๆ: ${issueCustom}` : (issueObj ? issueObj.label : issueType);
 
-  const payload = {
+  APP.pendingComplaintPayload = {
     issue_type: issueType,
     issue_custom: issueCustom,
+    issue_display: issueDisplayLabel,
+    circumstance: circumstanceVal,
     operator_id: operatorId,
     operator_name: operatorId ? "" : (customOpName || "ผู้ประกอบการไม่ระบุชื่อ / แอบอ้าง"),
-    province_name: prov ? prov.name : "ศรีสะเกษ",
-    description: document.getElementById("cmp-description").value.trim(),
+    operator_display: opDisplayName,
+    province_name: prov ? prov.name : "นครศรีธรรมราช",
+    description: descVal,
     complainant_name: nameVal || APP.thaid.full_name,
     complainant_national_id: nidVal || APP.thaid.national_id || "",
     complainant_phone: phoneVal,
     complainant_address: addrVal,
     complainant_work_address: workAddrVal,
+    kyc_provider: APP.thaid.verified ? (APP.thaid.provider || "thaid") : "manual",
+    kyc_label: APP.thaid.verified ? (APP.thaid.provider_label || "ThaiD") : "กรอกข้อมูลด้วยตนเอง",
     thaid_verified: APP.thaid.verified,
     thaid_ref: APP.thaid.ref || "",
     files: APP.uploadedFiles
   };
 
-  const btn = document.getElementById("cmp-submit-btn");
-  btn.disabled = true;
-  btn.textContent = "กำลังส่งเรื่องร้องเรียน...";
+  openComplaintSummaryModal(APP.pendingComplaintPayload);
+}
+
+let SIGNOFF_CLOCK_TIMER = null;
+
+function openComplaintSummaryModal(p) {
+  const ts = getThaiNowTimestamp();
+  const filesListHtml = p.files.map((f, i) => `<div>${i + 1}. [${esc(f.checklist_item)}] ${esc(f.name)}</div>`).join("");
+
+  openModal("📄 สรุปบันทึกคำร้องเรียน (Document Preview, PDPA & Sign-Off)", `
+    <div id="printable-complaint-doc" class="doc-summary-paper">
+      <div style="text-align:center; border-bottom:2px solid #02449B; padding-bottom:10px; margin-bottom:12px;">
+        <div style="font-size:15px; font-weight:700; color:#02449B;">บันทึกคำร้องเรียนสินเชื่อรายย่อยระดับจังหวัดภายใต้การกำกับ (พิโกไฟแนนซ์)</div>
+        <div style="font-size:12px; color:#475569;">สำนักงานเศรษฐกิจการคลัง (สศค.) กระทรวงการคลัง · ศูนย์แจ้งการเงินนอกระบบ สายด่วน 1359</div>
+      </div>
+
+      <div style="font-size:13px; line-height:1.7; color:#0F172A;">
+        <div><b>วันที่/เวลาจัดทำเอกสาร (Timestamp):</b> <span id="doc-live-timestamp" style="color:#02449B; font-weight:700;">${esc(ts)}</span></div>
+        <hr style="border:none; border-top:1px dashed #CBD5E1; margin:8px 0;" />
+        <div><b>1. ข้อมูลผู้ร้องเรียน</b></div>
+        <div style="padding-left:12px;">
+          • ชื่อ-นามสกุล: <b>${esc(p.complainant_name)}</b><br/>
+          • เลขประจำตัวประชาชน: <b>${esc(p.complainant_national_id || "-")}</b><br/>
+          • ช่องทางยืนยันตัวตน (KYC): <b>${esc(p.kyc_label)}</b> ${p.thaid_ref ? `(Ref: ${esc(p.thaid_ref)})` : ""}<br/>
+          • เบอร์โทรศัพท์: <b>${esc(p.complainant_phone)}</b><br/>
+          • ที่อยู่ตามทะเบียนบ้าน: ${esc(p.complainant_address || "-")}<br/>
+          ${p.complainant_work_address ? `• ที่อยู่ที่ทำงาน: ${esc(p.complainant_work_address)}<br/>` : ""}
+        </div>
+
+        <div style="margin-top:8px;"><b>2. ข้อมูลเรื่องร้องเรียนและพฤติการณ์</b></div>
+        <div style="padding-left:12px;">
+          • ประเด็นที่ร้องเรียน: <b>${esc(p.issue_display)}</b><br/>
+          • จังหวัดที่เกิดเหตุ: <b>${esc(p.province_name)}</b><br/>
+          • ผู้ประกอบการที่ถูกร้องเรียน: <b>${esc(p.operator_display)}</b><br/>
+          ${p.circumstance ? `• พฤติการณ์ที่ควรทราบ: <b>${esc(p.circumstance)}</b><br/>` : ""}
+          • รายละเอียดเหตุการณ์: ${esc(p.description)}
+        </div>
+
+        <div style="margin-top:8px;"><b>3. รายการเอกสารหลักฐานประกอบ (${p.files.length} ไฟล์)</b></div>
+        <div style="padding-left:12px;">${filesListHtml}</div>
+      </div>
+    </div>
+
+    <!-- PDPA Consent -->
+    <div style="margin-top:12px; padding:12px; background:#F0F9FF; border:1px solid #BAE6FD; border-radius:8px; font-size:13px;">
+      <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer;">
+        <input id="doc-pdpa-consent" type="checkbox" style="margin-top:3px; width:16px; height:16px;" onchange="updateSignoffSubmitState()" />
+        <span>
+          <b>ยินยอมตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA) <span style="color:#DC2626;">*</span></b><br/>
+          <span style="font-size:12px; color:#334155;">ข้าพเจ้ายินยอมให้สำนักงานเศรษฐกิจการคลัง (สศค.) เก็บรวบรวม ใช้ และเปิดเผยข้อมูลส่วนบุคคลและเอกสารหลักฐานที่แนบไว้ เพื่อประโยชน์ในการตรวจสอบข้อเท็จจริง กำกับดูแลผู้ประกอบธุรกิจ และประสานงานกับหน่วยงานบังคับใช้กฎหมายที่เกี่ยวข้อง</span>
+        </span>
+      </label>
+    </div>
+
+    <!-- Electronic Sign-Off + Timestamp -->
+    <div style="margin-top:10px; padding:12px; background:#FFFBEB; border:1px solid #FDE68A; border-radius:8px; font-size:13px;">
+      <div style="font-weight:700; color:#92400E; margin-bottom:6px;">✍️ ลงลายมือชื่ออิเล็กทรอนิกส์รับรองความถูกต้อง (Electronic Sign-Off) <span style="color:#DC2626;">*</span></div>
+      <div style="display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; margin-bottom:8px;">
+        <input id="doc-signoff-name" class="input" type="text" placeholder="พิมพ์ชื่อ-นามสกุลเพื่อลงนามรับรอง" value="${esc(p.complainant_name)}" oninput="updateSignoffSubmitState()" />
+        <span style="font-size:12px; color:#78350F; white-space:nowrap;">🕒 <b id="signoff-ts-badge">${esc(ts)}</b></span>
+      </div>
+      <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-size:12.5px; color:#78350F;">
+        <input id="doc-truth-check" type="checkbox" style="margin-top:2px; width:15px; height:15px;" onchange="updateSignoffSubmitState()" />
+        <span>ข้าพเจ้าขอรับรองว่าข้อความและเอกสารหลักฐานทั้งหมดเป็นความจริงทุกประการ</span>
+      </label>
+    </div>
+
+    <div style="margin-top:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <button type="button" class="btn" onclick="printComplaintSummaryDoc()">🖨️ พิมพ์ / บันทึกเอกสาร PDF</button>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn" onclick="closeModal()">กลับไปแก้ไข</button>
+        <button type="button" id="doc-final-submit-btn" class="btn btn-primary" disabled onclick="finalizeComplaintSubmission()">
+          ✅ ยืนยันลงนามและส่งเรื่องร้องเรียน
+        </button>
+      </div>
+    </div>
+  `);
+
+  clearInterval(SIGNOFF_CLOCK_TIMER);
+  SIGNOFF_CLOCK_TIMER = setInterval(() => {
+    const t = getThaiNowTimestamp();
+    const el1 = document.getElementById("doc-live-timestamp");
+    const el2 = document.getElementById("signoff-ts-badge");
+    if (!el1 && !el2) {
+      clearInterval(SIGNOFF_CLOCK_TIMER);
+      return;
+    }
+    if (el1) el1.textContent = t;
+    if (el2) el2.textContent = t;
+  }, 1000);
+}
+
+function updateSignoffSubmitState() {
+  const pdpa = document.getElementById("doc-pdpa-consent")?.checked;
+  const truth = document.getElementById("doc-truth-check")?.checked;
+  const signName = (document.getElementById("doc-signoff-name")?.value || "").trim();
+  const btn = document.getElementById("doc-final-submit-btn");
+  if (btn) btn.disabled = !(pdpa && truth && signName.length >= 2);
+}
+
+function printComplaintSummaryDoc() {
+  const docEl = document.getElementById("printable-complaint-doc");
+  const signName = (document.getElementById("doc-signoff-name")?.value || "").trim();
+  const ts = getThaiNowTimestamp();
+  if (!docEl) return;
+  const w = window.open("", "_blank", "width=820,height=720");
+  if (!w) { showToast("กรุณาอนุญาต Pop-up เพื่อพิมพ์เอกสาร PDF"); return; }
+  w.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"/><title>สรุปบันทึกคำร้องเรียน สศค. 1359</title>
+    <style>body{font-family:'Sarabun',sans-serif;padding:32px;color:#0f172a;line-height:1.7;} .sig{margin-top:28px;border-top:1px solid #cbd5e1;padding-top:14px;}</style>
+    </head><body>${docEl.innerHTML}<div class="sig"><b>ลงลายมือชื่ออิเล็กทรอนิกส์:</b> ${esc(signName || "-")}<br/><b>วันเวลาที่ลงนาม (Timestamp):</b> ${esc(ts)}<br/><b>สถานะความยินยอม PDPA:</b> ยินยอมตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562</div></body></html>`);
+  w.document.close();
+  w.focus();
+  w.print();
+}
+
+async function finalizeComplaintSubmission() {
+  const p = APP.pendingComplaintPayload;
+  if (!p) return;
+
+  const pdpaChecked = Boolean(document.getElementById("doc-pdpa-consent")?.checked);
+  const signName = (document.getElementById("doc-signoff-name")?.value || "").trim();
+  const signTs = getThaiNowTimestamp();
+
+  if (!pdpaChecked || !signName) {
+    showToast("กรุณากดยินยอม PDPA และลงลายมือชื่อก่อนส่งคำร้อง");
+    return;
+  }
+
+  const finalPayload = {
+    ...p,
+    pdpa_consent: true,
+    signoff_name: signName,
+    signoff_timestamp: signTs
+  };
+
+  const btn = document.getElementById("doc-final-submit-btn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "กำลังส่งเรื่องร้องเรียน...";
+  }
 
   try {
     const res = await fetch("/api/complaints", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(finalPayload)
     });
     const data = await res.json();
     if (!res.ok) {
       showToast(data.error || "ส่งเรื่องไม่สำเร็จ");
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "✅ ยืนยันลงนามและส่งเรื่องร้องเรียน";
+      }
       return;
     }
 
-    // Reset files & form
+    clearInterval(SIGNOFF_CLOCK_TIMER);
+    closeModal();
+    APP.pendingComplaintPayload = null;
     APP.uploadedFiles = [];
     document.getElementById("cmp-description").value = "";
+    const circEl = document.getElementById("cmp-circumstance");
+    if (circEl) circEl.value = "";
     renderEvidenceChecklist();
 
-    showToast(`ส่งเรื่องร้องเรียนสำเร็จ! เลขเคส ${data.case_code}`);
+    showToast(`ลงนามและส่งเรื่องร้องเรียนสำเร็จ! เลขเคส ${data.case_code}`);
     switchView("tracking");
     lookupCase(data.case_code);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "4. ส่งเรื่องร้องเรียนและรับเลขเคส";
+  } catch (err) {
+    showToast("เกิดข้อผิดพลาดในการส่งคำร้อง");
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "✅ ยืนยันลงนามและส่งเรื่องร้องเรียน";
+    }
   }
 }
 

@@ -1813,3 +1813,95 @@ h1, h2, h3, .brand-title, .section-heading, .big-red-cta {
   color: #0071bc;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
 }
+
+/* ==================== NEW DEMO FEATURES (NEW BADGE, LICENSE REVIEW, 3-KYC, STT, DOC SUMMARY) ==================== */
+.badge-new-alert {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #EF4444, #DC2626);
+  color: #FFFFFF;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.22);
+  animation: pulseNewBadge 1.8s infinite;
+}
+@keyframes pulseNewBadge {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25); }
+  50% { transform: scale(1.06); box-shadow: 0 0 0 5px rgba(239, 68, 68, 0.12); }
+}
+
+.btn-review-due {
+  background: #FEF3C7;
+  border-color: #D97706 !important;
+  color: #92400E !important;
+  font-weight: 700;
+}
+.btn-review-due:hover {
+  background: #FDE68A;
+}
+.btn-review-normal {
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+  color: #334155;
+}
+
+.kyc-channel-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+@media (max-width: 640px) {
+  .kyc-channel-grid { grid-template-columns: 1fr; }
+}
+.kyc-channel-card {
+  border: 2px solid #CBD5E1;
+  border-radius: 12px;
+  padding: 16px 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  font-family: inherit;
+}
+.kyc-channel-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(2, 68, 155, 0.14);
+}
+
+.stt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #02449B;
+  background: #EFF6FF;
+  color: #02449B;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.stt-btn:hover {
+  background: #DBEAFE;
+}
+.stt-btn.listening {
+  background: #DC2626;
+  border-color: #DC2626;
+  color: #FFFFFF;
+  animation: pulseNewBadge 1.4s infinite;
+}
+
+.doc-summary-paper {
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 10px;
+  padding: 16px 18px;
+  max-height: 290px;
+  overflow-y: auto;
+  box-shadow: inset 0 1px 4px rgba(15, 23, 42, 0.06);
+}
