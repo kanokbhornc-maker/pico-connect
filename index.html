@@ -3,28 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ศูนย์แจ้งการเงินนอกระบบ (1359) · Pico Connect Demo</title>
+  <title>ศูนย์แจ้งการเงินนอกระบบ (1359) · Pico Connect</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"IBM Plex Sans Thai"', '"Sarabun"', 'sans-serif'],
+            sans: ['"Sarabun"', '"IBM Plex Sans Thai"', 'sans-serif'],
           },
           colors: {
+            navy: {
+              900: '#0D1730',
+              800: '#132145',
+            },
             brand: {
-              50: '#EFF6FF',
-              100: '#DBEAFE',
-              200: '#BFDBFE',
+              50: '#F1F6FD',
+              100: '#E2ECFB',
+              200: '#C3D9F7',
               500: '#0071BC',
               600: '#02449B',
               700: '#013478',
-              800: '#01275C',
-              900: '#0A1E44',
+              800: '#0D1730',
+              900: '#0A1328',
             }
           }
         }
@@ -36,7 +40,7 @@
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
 </head>
-<body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-brand-100 selection:text-brand-800">
+<body class="bg-white text-slate-800 font-sans antialiased selection:bg-brand-100 selection:text-brand-800">
   <div id="root"></div>
 
   <script src="/thailand_map.js"></script>

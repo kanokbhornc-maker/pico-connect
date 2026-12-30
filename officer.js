@@ -549,58 +549,99 @@
       `;
     }
 
-    // ==================== 3. REGULATOR DASHBOARD LIST VIEW ====================
+    // ==================== 3. REGULATOR DASHBOARD LIST VIEW (EXECUTIVE COMMAND CENTER) ====================
     const summary = dashData?.summary || { red: 0, yellow: 0, green: 0, total_complaints: 0, new_alert_companies: 0, review_due_soon_count: 0 };
     const redHeadline = dashData?.red_headline || [];
     const operators = dashData?.operators || [];
     const unassigned = dashData?.unassigned_complaints || [];
 
     return html`
-      <div className="space-y-5">
-        <!-- Header Bar -->
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <img src="/feature-dashboard.jpg" alt="Regulator Dashboard" className="hidden sm:block w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0" />
-            <div>
-              <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                <${Icon} name="shield" className="w-5 h-5 text-brand-600" />
-                หน้าเจ้าหน้าที่ สศค. (Regulator Dashboard)
-              </h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                เฝ้าระวังผู้ประกอบการ 1,200+ รายทั่วประเทศ · สีสถานะใช้ภายใน สศค. เท่านั้น (คะแนน 0–100 ถ่วงความรุนแรง + Hard Trigger)
-              </p>
+      <div className="space-y-6">
+        <!-- Dark-Navy Executive Command Center Hero & Glass KPI Strip -->
+        <div className="exec-command-bar rounded-3xl p-6 sm:p-7 text-white shadow-lg space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <img src="/feature-dashboard.jpg" alt="Regulator Dashboard" className="hidden sm:block w-20 h-20 rounded-2xl object-cover border border-white/25 shadow-md shrink-0 bg-white" />
+              <div>
+                <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/15 border border-white/20 text-xs font-semibold text-blue-100 mb-1.5">
+                  <${Icon} name="shield" className="w-3.5 h-3.5 text-amber-300" />
+                  Executive Command Center · ใช้ภายใน สศค. เท่านั้น
+                </div>
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">ศูนย์เฝ้าระวังผู้ประกอบการพิโกไฟแนนซ์</h1>
+                <p className="text-sm text-blue-100 mt-1">
+                  ติดตามผู้ประกอบการ 1,200+ รายทั่วประเทศ · คะแนนความเสี่ยง 0–100 ถ่วงความรุนแรง + Hard Trigger
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 border border-white/20 text-xs font-semibold">
+                <${Icon} name="userCheck" className="w-4 h-4 text-sky-300" />
+                ${user.name}
+              </span>
+              <button onClick=${loadDashboard} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-navy-900 hover:bg-blue-50 text-xs font-bold transition">
+                <${Icon} name="refreshCw" className="w-4 h-4" /> รีเฟรชข้อมูล
+              </button>
+              <button onClick=${handleLogout} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-300/40 text-red-100 text-xs font-bold transition">
+                <${Icon} name="logOut" className="w-4 h-4" /> ออกจากระบบ
+              </button>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span id="officer-new-cases-badge" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-50 border border-red-200 text-red-700 text-xs font-bold">
-              <${Icon} name="bellRing" className="w-3.5 h-3.5" />
+          <!-- Alert Pills Strip -->
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span id="officer-new-cases-badge" className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-500/25 border border-red-400/50 text-white text-sm font-bold">
+              <${Icon} name="bellRing" className="w-4 h-4 text-red-300" />
               เคสใหม่รอคัดกรอง: ${summary.new_alert_companies || 0} บริษัท
             </span>
-            <span id="officer-review-due-badge" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
-              <${Icon} name="calendarClock" className="w-3.5 h-3.5" />
+            <span id="officer-review-due-badge" className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500/25 border border-amber-300/50 text-amber-100 text-sm font-bold">
+              <${Icon} name="calendarClock" className="w-4 h-4 text-amber-300" />
               ใกล้ทบทวนใบอนุญาต: ${summary.review_due_soon_count || 0} บริษัท
             </span>
-            <span id="kpi-complaints-badge" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold">
-              ${summary.total_complaints} เคสในระบบ
+            <span id="kpi-complaints-badge" className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 text-blue-100 text-sm font-semibold">
+              ${summary.total_complaints} เคสในระบบทั้งหมด
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-xs font-semibold">
-              <${Icon} name="userCheck" className="w-3.5 h-3.5" />
-              ${user.name}
-            </span>
-            <button onClick=${loadDashboard} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
-              <${Icon} name="refreshCw" className="w-3.5 h-3.5" /> รีเฟรช
-            </button>
-            <button onClick=${handleLogout} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold">
-              <${Icon} name="logOut" className="w-3.5 h-3.5" /> ออกจากระบบ
-            </button>
+          </div>
+
+          <!-- 3-Color Executive Glass KPI Cards (NO White Status) -->
+          <div className="grid sm:grid-cols-3 gap-4">
+            <div className="exec-kpi-card p-5 flex items-center justify-between">
+              <div>
+                <div className="text-sm font-semibold text-red-200 flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full bg-red-500 ring-4 ring-red-500/30"></span>
+                  แดง (≥ 60 / Hard Trigger)
+                </div>
+                <div id="kpi-red" className="text-4xl font-extrabold text-white mt-1.5">${summary.red}</div>
+              </div>
+              <span className="px-3 py-1 rounded-full text-xs font-bold bg-red-500 text-white">ตรวจสอบด่วน</span>
+            </div>
+            <div className="exec-kpi-card p-5 flex items-center justify-between">
+              <div>
+                <div className="text-sm font-semibold text-amber-200 flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full bg-amber-400 ring-4 ring-amber-400/30"></span>
+                  เหลือง (30–59)
+                </div>
+                <div id="kpi-yellow" className="text-4xl font-extrabold text-white mt-1.5">${summary.yellow}</div>
+              </div>
+              <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-400 text-slate-900">ขอเอกสารเพิ่ม</span>
+            </div>
+            <div className="exec-kpi-card p-5 flex items-center justify-between">
+              <div>
+                <div className="text-sm font-semibold text-emerald-200 flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full bg-emerald-400 ring-4 ring-emerald-400/30"></span>
+                  ${"เขียว (< 30)"}
+                </div>
+                <div id="kpi-green" className="text-4xl font-extrabold text-white mt-1.5">${summary.green}</div>
+              </div>
+              <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500 text-white">เฝ้าระวังปกติ</span>
+            </div>
           </div>
         </div>
 
         <!-- Critical Red Headline Banner -->
         <div className="rounded-2xl bg-gradient-to-r from-red-700 via-red-600 to-rose-600 p-5 text-white shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div className="font-bold text-base flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+            <div className="font-bold text-base sm:text-lg flex items-center gap-2">
               <${Icon} name="alertOctagon" className="w-5 h-5" />
               แดง · วิกฤตต้องดำเนินการทันที (Critical Red Headline Banner)
             </div>
@@ -608,63 +649,29 @@
               พบ ${summary.red} ราย (แสดง 3 รายวิกฤตบนสุด)
             </span>
           </div>
-          <div className="grid md:grid-cols-3 gap-3">
+          <div className="grid md:grid-cols-3 gap-3.5">
             ${redHeadline.length === 0
               ? html`<div className="col-span-3 text-sm opacity-90">ขณะนี้ไม่มีผู้ประกอบการสถานะไฟแดง</div>`
               : redHeadline.slice(0, 3).map(op => html`
                 <div
                   key=${op.id}
                   onClick=${() => openDossier(op.id)}
-                  className="bg-white text-slate-900 rounded-xl p-4 cursor-pointer hover:-translate-y-0.5 transition shadow-sm"
+                  className="bg-white text-slate-900 rounded-2xl p-4 cursor-pointer hover:-translate-y-0.5 transition shadow-md"
                 >
-                  <div className="flex items-center gap-2 flex-wrap mb-1">
+                  <div className="flex items-center gap-2 flex-wrap mb-1.5">
                     <span className="w-3 h-3 rounded-full bg-red-600 shrink-0"></span>
-                    <span className="font-bold text-sm">${op.name}</span>
+                    <span className="font-bold text-base">${op.name}</span>
                     ${op.has_new_case ? html`<span className="badge-new-alert" title=${`มีเคสร้องเรียนใหม่รอคัดกรอง ${op.new_case_count} เคส`}>NEW</span>` : null}
                   </div>
-                  <div className="text-xs text-slate-600">
+                  <div className="text-sm text-slate-600">
                     คะแนน <b>${op.total_score}</b> · เคสที่ยืนยัน <b>${op.verified_count}</b> · จังหวัด${op.province_name}
                   </div>
-                  <div className="text-xs text-red-700 font-semibold mt-1.5 flex items-center gap-1">
-                    <${Icon} name="alertTriangle" className="w-3.5 h-3.5 shrink-0" />
+                  <div className="text-xs text-red-700 font-semibold mt-2 flex items-center gap-1.5">
+                    <${Icon} name="alertTriangle" className="w-4 h-4 shrink-0" />
                     <span className="truncate">${op.hard_triggers.length ? op.hard_triggers[0] : `ประเด็นหลัก: ${op.top_issue}`}</span>
                   </div>
                 </div>
               `)}
-          </div>
-        </div>
-
-        <!-- 3-Color KPI Strip (NO White Status) -->
-        <div className="grid sm:grid-cols-3 gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex items-center justify-between">
-            <div>
-              <div className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-red-600"></span>
-                แดง (≥ 60 / Hard Trigger)
-              </div>
-              <div id="kpi-red" className="text-3xl font-bold text-red-600 mt-1">${summary.red}</div>
-            </div>
-            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200">ตรวจสอบด่วน</span>
-          </div>
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex items-center justify-between">
-            <div>
-              <div className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-                เหลือง (30–59)
-              </div>
-              <div id="kpi-yellow" className="text-3xl font-bold text-amber-600 mt-1">${summary.yellow}</div>
-            </div>
-            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">ขอเอกสารเพิ่ม</span>
-          </div>
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex items-center justify-between">
-            <div>
-              <div className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
-                ${"เขียว (< 30)"}
-              </div>
-              <div id="kpi-green" className="text-3xl font-bold text-emerald-600 mt-1">${summary.green}</div>
-            </div>
-            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">เฝ้าระวังปกติ</span>
           </div>
         </div>
 
