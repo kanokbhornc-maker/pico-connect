@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320" fill="none">
+  <defs>
+    <linearGradient id="bgC" x1="0" y1="0" x2="320" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5F9FF"/>
+      <stop offset="100%" stop-color="#E3EEFD"/>
+    </linearGradient>
+    <linearGradient id="birdBodyC" x1="95" y1="78" x2="225" y2="255" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0A66C2"/>
+      <stop offset="100%" stop-color="#023A82"/>
+    </linearGradient>
+    <linearGradient id="goldC" x1="120" y1="45" x2="210" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+    <linearGradient id="connectRingC" x1="48" y1="70" x2="272" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.55"/>
+      <stop offset="50%" stop-color="#02449B" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.65"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Clean Soft Backdrop -->
+  <rect width="320" height="320" rx="160" fill="url(#bgC)"/>
+
+  <!-- Pico Connect Orbit & Connection Nodes -->
+  <circle cx="160" cy="160" r="124" stroke="url(#connectRingC)" stroke-width="2.5" stroke-dasharray="10 8"/>
+  <circle cx="62" cy="96" r="7" fill="#38BDF8"/>
+  <circle cx="62" cy="96" r="12" stroke="#38BDF8" stroke-opacity="0.3" stroke-width="2"/>
+  <circle cx="262" cy="108" r="6" fill="#F59E0B"/>
+  <circle cx="262" cy="108" r="11" stroke="#F59E0B" stroke-opacity="0.3" stroke-width="2"/>
+  <circle cx="58" cy="220" r="5" fill="#02449B" fill-opacity="0.45"/>
+
+  <!-- Soft Ground Shadow -->
+  <ellipse cx="152" cy="264" rx="58" ry="10" fill="#02449B" fill-opacity="0.1"/>
+
+  <!-- Minimal Geometric Tail Feathers (Vayupak Accent) -->
+  <path d="M98 186 C72 174, 58 184, 62 198 C66 212, 86 212, 106 206 Z" fill="#0353A4"/>
+  <path d="M100 198 C76 202, 66 216, 76 226 C86 234, 104 226, 114 214 Z" fill="url(#goldC)"/>
+
+  <!-- Minimal Geometric Vayupak Bird Body -->
+  <path d="M154 88 C196 88, 224 120, 224 166 C224 216, 194 250, 150 250 C110 250, 88 220, 88 176 C88 124, 114 88, 154 88 Z" fill="url(#birdBodyC)"/>
+
+  <!-- Crisp White Belly Highlight -->
+  <path d="M156 154 C184 154, 204 176, 204 206 C204 232, 184 246, 154 246 C128 246, 114 230, 114 206 C114 176, 130 154, 156 154 Z" fill="#FFFFFF" fill-opacity="0.94"/>
+
+  <!-- Minimal Modern Thai Golden Crest (3 Geometric Sweeps) -->
+  <path d="M148 90 C146 66, 160 50, 174 48 C168 62, 166 76, 166 90 Z" fill="url(#goldC)"/>
+  <path d="M136 92 C128 76, 134 62, 145 58 C144 70, 144 82, 148 92 Z" fill="#FBBF24"/>
+  <path d="M166 92 C174 78, 186 72, 194 74 C186 82, 180 88, 174 95 Z" fill="#F59E0B"/>
+
+  <!-- Minimal Friendly Face -->
+  <circle cx="136" cy="134" r="9.5" fill="#FFFFFF"/>
+  <circle cx="138" cy="134" r="5" fill="#0D1730"/>
+  <circle cx="140" cy="131.5" r="2" fill="#FFFFFF"/>
+
+  <circle cx="176" cy="134" r="9.5" fill="#FFFFFF"/>
+  <circle cx="178" cy="134" r="5" fill="#0D1730"/>
+  <circle cx="180" cy="131.5" r="2" fill="#FFFFFF"/>
+
+  <!-- Cute Minimal Golden Beak -->
+  <path d="M148 144 Q157 139 166 144 L157 158 Z" fill="url(#goldC)"/>
+
+  <!-- Subtle Rosy Cheeks -->
+  <ellipse cx="122" cy="148" rx="6" ry="3.5" fill="#FDA4AF" fill-opacity="0.55"/>
+  <ellipse cx="190" cy="148" rx="6" ry="3.5" fill="#FDA4AF" fill-opacity="0.55"/>
+
+  <!-- Left Wing with Pico Connect Link Emblem -->
+  <path d="M94 156 C76 168, 76 202, 98 214 C112 220, 122 204, 118 184 C115 168, 106 156, 94 156 Z" fill="#02449B"/>
+  <path d="M88 182 Q98 192 108 182" stroke="#FBBF24" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Minimal Feet -->
+  <path d="M136 248 L136 260 M130 260 L142 260" stroke="#D97706" stroke-width="4" stroke-linecap="round"/>
+  <path d="M170 248 L170 260 M164 260 L176 260" stroke="#D97706" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Floating Modern Minimal Complaint Document + Check Shield Card (Right) -->
+  <g transform="translate(186, 152)">
+    <rect x="0" y="0" width="76" height="86" rx="16" fill="#FFFFFF" stroke="#C3D9F7" stroke-width="2.5"/>
+    <rect x="14" y="16" width="32" height="5" rx="2.5" fill="#02449B" fill-opacity="0.25"/>
+    <rect x="14" y="28" width="48" height="5" rx="2.5" fill="#02449B" fill-opacity="0.16"/>
+    <!-- Shield Checkmark Badge -->
+    <path d="M38 42 L54 48 V60 C54 69 47 75 38 78 C29 75 22 69 22 60 V48 Z" fill="#02449B"/>
+    <path d="M31 60 L36 65 L46 54" stroke="#FBBF24" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Pico Connect Interlocking Link Pill Badge (Top-Left) -->
+  <g transform="translate(212, 62)">
+    <rect x="0" y="0" width="42" height="42" rx="14" fill="#FFFFFF" stroke="#C3D9F7" stroke-width="2"/>
+    <path d="M15 24 L19 20 M17 16 L20 13 A5 5 0 0 1 27 20 L24 23 M25 26 L22 29 A5 5 0 0 1 15 22 L18 19" stroke="#02449B" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+</svg>

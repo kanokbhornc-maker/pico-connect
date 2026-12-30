@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320" fill="none">
+  <defs>
+    <linearGradient id="bgT" x1="0" y1="0" x2="320" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5F9FF"/>
+      <stop offset="100%" stop-color="#E3EEFD"/>
+    </linearGradient>
+    <linearGradient id="birdBodyT" x1="85" y1="78" x2="215" y2="255" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0A66C2"/>
+      <stop offset="100%" stop-color="#023A82"/>
+    </linearGradient>
+    <linearGradient id="goldT" x1="115" y1="45" x2="205" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="320" height="320" rx="160" fill="url(#bgT)"/>
+
+  <!-- Pico Connect Orbit -->
+  <circle cx="160" cy="160" r="124" stroke="#02449B" stroke-opacity="0.16" stroke-width="2.5" stroke-dasharray="10 8"/>
+  <circle cx="64" cy="94" r="6" fill="#10B981"/>
+  <circle cx="260" cy="116" r="6" fill="#F59E0B"/>
+
+  <ellipse cx="144" cy="264" rx="56" ry="10" fill="#02449B" fill-opacity="0.1"/>
+
+  <!-- Tail -->
+  <path d="M90 186 C64 174, 52 186, 56 198 C60 210, 80 212, 98 206 Z" fill="#0353A4"/>
+  <path d="M92 198 C68 204, 60 216, 70 226 C80 234, 98 226, 108 214 Z" fill="url(#goldT)"/>
+
+  <!-- Minimal Geometric Vayupak Bird -->
+  <path d="M144 88 C186 88, 214 120, 214 166 C214 216, 184 250, 140 250 C100 250, 78 220, 78 176 C78 124, 104 88, 144 88 Z" fill="url(#birdBodyT)"/>
+  <path d="M146 154 C174 154, 194 176, 194 206 C194 232, 174 246, 144 246 C118 246, 104 230, 104 206 C104 176, 120 154, 146 154 Z" fill="#FFFFFF" fill-opacity="0.94"/>
+
+  <!-- Golden Crest -->
+  <path d="M138 90 C136 66, 150 50, 164 48 C158 62, 156 76, 156 90 Z" fill="url(#goldT)"/>
+  <path d="M126 92 C118 76, 124 62, 135 58 C134 70, 134 82, 138 92 Z" fill="#FBBF24"/>
+  <path d="M156 92 C164 78, 176 72, 184 74 C176 82, 170 88, 164 95 Z" fill="#F59E0B"/>
+
+  <!-- Friendly Eyes & Beak -->
+  <circle cx="128" cy="134" r="9.5" fill="#FFFFFF"/>
+  <circle cx="130" cy="134" r="5" fill="#0D1730"/>
+  <circle cx="132" cy="131.5" r="2" fill="#FFFFFF"/>
+
+  <circle cx="168" cy="134" r="9.5" fill="#FFFFFF"/>
+  <circle cx="170" cy="134" r="5" fill="#0D1730"/>
+  <circle cx="172" cy="131.5" r="2" fill="#FFFFFF"/>
+
+  <path d="M140 144 Q149 139 158 144 L149 158 Z" fill="url(#goldT)"/>
+  <ellipse cx="114" cy="148" rx="6" ry="3.5" fill="#FDA4AF" fill-opacity="0.55"/>
+  <ellipse cx="182" cy="148" rx="6" ry="3.5" fill="#FDA4AF" fill-opacity="0.55"/>
+
+  <!-- Feet -->
+  <path d="M126 248 L126 260 M120 260 L132 260" stroke="#D97706" stroke-width="4" stroke-linecap="round"/>
+  <path d="M160 248 L160 260 M154 260 L166 260" stroke="#D97706" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Minimal Connected Progress Timeline Card (Right) -->
+  <g transform="translate(182, 142)">
+    <rect x="0" y="0" width="84" height="96" rx="18" fill="#FFFFFF" stroke="#C3D9F7" stroke-width="2.5"/>
+    <line x1="22" y1="24" x2="22" y2="74" stroke="#CBD5E1" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="22" cy="24" r="7" fill="#10B981"/>
+    <path d="M19 24 L21.2 26.2 L25.5 21.8" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="36" y="21" width="34" height="6" rx="3" fill="#02449B" fill-opacity="0.8"/>
+
+    <circle cx="22" cy="49" r="7" fill="#02449B"/>
+    <circle cx="22" cy="49" r="3" fill="#FFFFFF"/>
+    <rect x="36" y="46" width="28" height="6" rx="3" fill="#02449B" fill-opacity="0.35"/>
+
+    <circle cx="22" cy="74" r="7" fill="#F59E0B"/>
+    <rect x="36" y="71" width="22" height="6" rx="3" fill="#F59E0B" fill-opacity="0.45"/>
+  </g>
+</svg>

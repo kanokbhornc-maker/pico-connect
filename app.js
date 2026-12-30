@@ -336,21 +336,21 @@
   function LandingPage({ onNavigate }) {
     const quickCards = [
       {
-        img: "/mascot-directory.jpg",
+        img: "/mascot-directory.svg",
         title: "ตรวจสอบรายชื่อผู้ได้รับอนุญาต",
         desc: "ค้นหาผู้ประกอบธุรกิจสินเชื่อพิโกไฟแนนซ์และพิโกพลัสที่ได้รับอนุญาตครบ 77 จังหวัด นำร่องจังหวัดนครศรีธรรมราช",
         cta: "เปิดแผนที่ตรวจสอบ",
         action: () => onNavigate("home"),
       },
       {
-        img: "/mascot-complaint.jpg",
+        img: "/mascot-complaint.svg",
         title: "แจ้งเรื่องร้องเรียนออนไลน์",
         desc: "ยื่นคำร้องแบบทีละขั้นตอน เลือกได้หลายประเด็น พูดเพื่อพิมพ์ข้อความ แนบหลักฐาน/ใบแจ้งความ และยืนยันตัวตนดิจิทัล",
         cta: "เริ่มแจ้งเรื่องร้องเรียน",
         action: () => onNavigate("complaint"),
       },
       {
-        img: "/mascot-tracking.jpg",
+        img: "/mascot-tracking.svg",
         title: "ติดตามสถานะ & ติดต่อหน่วยงาน",
         desc: "ตรวจสอบความคืบหน้าเคสแบบเรียลไทม์ แนบหลักฐานเพิ่มเติมในประวัติ และเข้าถึงช่องทางตำรวจ อัยการ ศูนย์ดำรงธรรม สคส.",
         cta: "ติดตามสถานะเคส",
@@ -366,11 +366,11 @@
             <div className="rounded-t-3xl overflow-hidden shadow-lg border border-b-0 border-brand-200 bg-gradient-to-r from-[#F4F8FF] via-[#EAF2FE] to-[#DCEBFF] grid md:grid-cols-12 items-center">
               <div className="md:col-span-5 p-6 sm:p-8 flex flex-col items-center text-center">
                 <div className="w-56 h-56 sm:w-64 sm:h-64 rounded-full overflow-hidden border-4 border-white shadow-xl bg-[#F4F8FF]">
-                  <img src="/mascot-complaint.jpg" alt="น้องวายุภักษ์ ผู้ช่วยรับเรื่องร้องเรียน สศค. 1359" className="w-full h-full object-cover" />
+                  <img src="/mascot-complaint.svg" alt="น้องวายุภักษ์ Pico Connect ผู้ช่วยรับเรื่องร้องเรียน สศค. 1359" className="w-full h-full object-cover" />
                 </div>
                 <div className="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-brand-200 shadow-xs text-sm font-bold text-brand-700">
                   <${Icon} name="shieldCheck" className="w-4 h-4 text-amber-500" />
-                  น้องวายุภักษ์ · ผู้ช่วยดูแลสิทธิผู้กู้ สศค. 1359
+                  น้องวายุภักษ์ Pico Connect · ผู้ช่วยดูแลสิทธิผู้กู้ สศค. 1359
                 </div>
               </div>
               <div className="md:col-span-7 h-full">
@@ -584,7 +584,7 @@
         <div className="bg-brand-50 border-b border-slate-200 py-8 px-4 sm:px-6">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <img src="/mascot-directory.jpg" alt="ตรวจสอบผู้ประกอบการ" className="hidden sm:block w-20 h-20 rounded-full object-cover border-4 border-white shadow-sm" />
+              <img src="/mascot-directory.svg" alt="ตรวจสอบผู้ประกอบการ" className="hidden sm:block w-20 h-20 rounded-full object-cover border-4 border-white shadow-sm" />
               <div>
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900">ตรวจสอบผู้ประกอบการที่ได้รับอนุญาต (77 จังหวัด)</h1>
                 <p className="text-base text-slate-600 mt-1">เลือกจังหวัดบนแผนที่ประเทศไทยเพื่อตรวจสถานะใบอนุญาตก่อนกู้เงิน (จังหวัดนำร่อง: นครศรีธรรมราช)</p>
@@ -1023,7 +1023,7 @@
       { num: 1, title: "ประเด็นและรายละเอียดเหตุการณ์", sub: "เลือกได้หลายประเด็น + พูดเพื่อพิมพ์" },
       { num: 2, title: "หน่วยงานที่เคยร้อง & แนบหลักฐาน", sub: "สลิป แชตไลน์ ใบแจ้งความ" },
       { num: 3, title: "ยืนยันตัวตนผู้ร้องเรียน", sub: "ยืนยันตัวตนดิจิทัล หรือกรอกเอง" },
-      { num: 4, title: "ตรวจสอบเอกสารและลงนาม", sub: "PDPA + Sign-Off + Timestamp" },
+      { num: 4, title: "ตรวจทานและยืนยันส่งเรื่อง", sub: "อ่านทวนข้อมูล อนุญาตใช้ข้อมูล และลงชื่อ" },
     ];
 
     return html`
@@ -1035,7 +1035,7 @@
               <div className="space-y-6">
                 <div className="flex items-center gap-4">
                   <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-white/40 bg-[#EAF2FE] shrink-0">
-                    <img src="/mascot-complaint.jpg" alt="ผู้ช่วยรับเรื่องร้องเรียน" className="w-full h-full object-cover" />
+                    <img src="/mascot-complaint.svg" alt="ผู้ช่วยรับเรื่องร้องเรียน" className="w-full h-full object-cover" />
                   </div>
                   <div>
                     <div className="text-xs font-semibold text-blue-200">ศูนย์แจ้งการเงินนอกระบบ 1359</div>
@@ -1376,62 +1376,67 @@
                   </div>
                 ` : null}
 
-                <!-- ==================== STEP 4: DOCUMENT SUMMARY + PDPA + SIGN-OFF + TIMESTAMP ==================== -->
+                <!-- ==================== STEP 4: FRIENDLY GRASSROOTS SUMMARY + PDPA + SIGN-OFF ==================== -->
                 ${wizardStep === 4 ? html`
                   <div className="space-y-4">
+                    <div className="p-4 rounded-2xl bg-brand-50 border border-brand-200 text-sm text-navy-900 leading-relaxed">
+                      <div className="font-extrabold text-base text-brand-700 mb-1">ตรวจทานข้อมูลของท่านอีกครั้งก่อนส่งนะครับ</div>
+                      <div>หากข้อมูลด้านล่างถูกต้องครบถ้วนแล้ว กดติ๊กอนุญาตให้เจ้าหน้าที่ใช้ข้อมูลเพื่อช่วยเหลือท่าน แล้วพิมพ์ชื่อลงท้ายเพื่อยืนยันส่งเรื่องได้เลยครับ (หากต้องการแก้ไข กดปุ่ม <b>“ย้อนกลับ”</b> ได้ทันที)</div>
+                    </div>
+
                     <div id="printable-complaint-doc" className="rounded-2xl border-2 border-slate-200 bg-slate-50/70 p-5 text-sm text-slate-800 space-y-2.5 leading-relaxed">
                       <div className="text-center border-b-2 border-brand-600 pb-3 mb-2">
-                        <div className="font-extrabold text-base text-brand-700">บันทึกคำร้องเรียนสินเชื่อรายย่อยระดับจังหวัดภายใต้การกำกับ (พิโกไฟแนนซ์)</div>
+                        <div className="font-extrabold text-base text-brand-700">สรุปเรื่องร้องเรียนของท่าน (สินเชื่อพิโกไฟแนนซ์)</div>
                         <div className="text-xs text-slate-500">สำนักงานเศรษฐกิจการคลัง (สศค.) กระทรวงการคลัง · ศูนย์แจ้งการเงินนอกระบบ สายด่วน 1359</div>
                       </div>
-                      <div><b>วันที่/เวลาจัดทำเอกสาร (Timestamp):</b> <span id="doc-live-timestamp" className="text-brand-700 font-bold">${liveTs}</span></div>
-                      <div className="pt-1 border-t border-dashed border-slate-300"><b>1. ข้อมูลผู้ร้องเรียน</b></div>
+                      <div><b>วันและเวลาที่บันทึกข้อมูล:</b> <span id="doc-live-timestamp" className="text-brand-700 font-bold">${liveTs}</span></div>
+                      <div className="pt-1 border-t border-dashed border-slate-300"><b>1. ข้อมูลผู้แจ้งเรื่อง</b></div>
                       <div className="pl-3">
-                        • ชื่อ-นามสกุล: <b>${nameVal || kyc.full_name}</b> · เลขบัตร ปชช.: <b>${nidVal || kyc.national_id || "-"}</b><br />
-                        • ช่องทางยืนยันตัวตน: <b>${kyc.verified ? kyc.provider_label : "กรอกข้อมูลด้วยตนเอง"}</b> ${kyc.ref ? `(Ref: ${kyc.ref})` : ""}<br />
-                        • เบอร์โทร: <b>${phoneVal}</b> · ที่อยู่ตามทะเบียนบ้าน: ${addrVal || "-"}
+                        • ชื่อ-นามสกุล: <b>${nameVal || kyc.full_name}</b> · เลขบัตรประชาชน: <b>${nidVal || kyc.national_id || "-"}</b><br />
+                        • วิธียืนยันตัวตน: <b>${kyc.verified ? kyc.provider_label : "กรอกข้อมูลด้วยตนเอง"}</b> ${kyc.ref ? `(รหัสอ้างอิง: ${kyc.ref})` : ""}<br />
+                        • เบอร์โทรติดต่อกลับ: <b>${phoneVal}</b> · ที่อยู่ตามทะเบียนบ้าน: ${addrVal || "-"}
                         ${workAddrVal ? html`<br />• ที่อยู่ที่ทำงาน: ${workAddrVal}` : null}
                       </div>
-                      <div className="pt-1"><b>2. ประเด็นร้องเรียน พฤติการณ์ และการร้องเรียนก่อนหน้า</b></div>
+                      <div className="pt-1"><b>2. เรื่องที่ร้องเรียนและรายละเอียด</b></div>
                       <div className="pl-3">
-                        • ประเด็นที่ร้องเรียน: <b>${issueDisplayList.join(", ")}</b><br />
-                        • จังหวัดที่เกิดเหตุ: <b>${provObj ? provObj.name : "นครศรีธรรมราช"}</b> · ผู้ประกอบการ: <b>${opDisplay}</b><br />
-                        ${circumstance ? html`• พฤติการณ์ที่ควรทราบ: <b>${circumstance}</b><br />` : null}
-                        ${priorAgencies.length ? html`• เคยร้องเรียนต่อหน่วยงาน: <b>${priorAgencies.join(", ")}</b> ${stageSummary ? `(ขั้นตอน: ${stageSummary})` : ""}<br />` : null}
+                        • ประเด็นที่แจ้ง: <b>${issueDisplayList.join(", ")}</b><br />
+                        • จังหวัดที่เกิดเหตุ: <b>${provObj ? provObj.name : "นครศรีธรรมราช"}</b> · บริษัท/ผู้ให้กู้: <b>${opDisplay}</b><br />
+                        ${circumstance ? html`• พฤติการณ์ที่พบ: <b>${circumstance}</b><br />` : null}
+                        ${priorAgencies.length ? html`• หน่วยงานที่เคยไปร้องเรียนแล้ว: <b>${priorAgencies.join(", ")}</b> ${stageSummary ? `(ถึงขั้นตอน: ${stageSummary})` : ""}<br />` : null}
                         • รายละเอียดเหตุการณ์: <span className="whitespace-pre-line">${description}</span>
                       </div>
-                      <div className="pt-1"><b>3. รายการเอกสารหลักฐานประกอบ (${uploadedFiles.length} ไฟล์)</b></div>
+                      <div className="pt-1"><b>3. หลักฐานที่แนบมาด้วย (${uploadedFiles.length} ไฟล์)</b></div>
                       <div className="pl-3">
                         ${uploadedFiles.map((f, i) => html`<div key=${i}>${i + 1}. [${f.checklist_item}] ${f.name}</div>`)}
                       </div>
                     </div>
 
-                    <!-- PDPA Consent -->
+                    <!-- Friendly PDPA Consent -->
                     <div className="p-4 rounded-2xl bg-sky-50 border-2 border-sky-200 text-sm">
                       <label className="flex items-start gap-3 cursor-pointer">
                         <input id="doc-pdpa-consent" type="checkbox" checked=${pdpaConsent} onChange=${e => setPdpaConsent(e.target.checked)} className="mt-1 w-5 h-5 rounded text-brand-600 shrink-0" />
                         <span>
-                          <b className="text-navy-900">ยินยอมตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA) <span className="text-red-600">*</span></b><br />
-                          <span className="text-slate-600 text-xs sm:text-sm">ข้าพเจ้ายินยอมให้สำนักงานเศรษฐกิจการคลัง (สศค.) เก็บรวบรวม ใช้ และเปิดเผยข้อมูลส่วนบุคคลและเอกสารหลักฐานที่แนบไว้ เพื่อประโยชน์ในการตรวจสอบข้อเท็จจริงและประสานงานกับหน่วยงานบังคับใช้กฎหมายที่เกี่ยวข้อง</span>
+                          <b className="text-navy-900">อนุญาตให้เจ้าหน้าที่ สศค. ใช้ข้อมูลเพื่อช่วยตรวจสอบเรื่องนี้ (พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล) <span className="text-red-600">*</span></b><br />
+                          <span className="text-slate-700 text-sm">ท่านอนุญาตให้เจ้าหน้าที่สำนักงานเศรษฐกิจการคลัง (สศค.) เก็บและนำข้อมูลพร้อมหลักฐานที่แนบมานี้ ไปใช้ตรวจสอบบริษัทเงินกู้ และช่วยส่งต่อให้ตำรวจ อัยการ หรือหน่วยงานที่เกี่ยวข้องดูแลท่าน โดยข้อมูลส่วนตัวของท่านจะถูกเก็บเป็นความลับอย่างปลอดภัย</span>
                         </span>
                       </label>
                     </div>
 
-                    <!-- Electronic Sign-Off + Live Timestamp -->
+                    <!-- Friendly Sign-Off + Timestamp -->
                     <div className="p-4 rounded-2xl bg-amber-50 border-2 border-amber-200 text-sm space-y-3">
                       <div className="font-bold text-amber-900 flex items-center gap-2">
                         <${Icon} name="penTool" className="w-5 h-5" />
-                        ลงลายมือชื่ออิเล็กทรอนิกส์รับรองความถูกต้อง (Electronic Sign-Off) <span className="text-red-600">*</span>
+                        ลงชื่อยืนยันว่าเรื่องที่แจ้งเป็นความจริง <span className="text-red-600">*</span>
                       </div>
                       <div className="flex flex-wrap items-center gap-2.5">
-                        <input id="doc-signoff-name" type="text" value=${signoffName} onInput=${e => setSignoffName(e.target.value)} placeholder="พิมพ์ชื่อ-นามสกุลเพื่อลงนามรับรอง" className="flex-1 min-w-[220px] min-h-[48px] rounded-xl border-2 border-amber-300 bg-white px-3.5 py-2 text-base" />
+                        <input id="doc-signoff-name" type="text" value=${signoffName} onInput=${e => setSignoffName(e.target.value)} placeholder="พิมพ์ชื่อ-นามสกุลของท่านที่นี่" className="flex-1 min-w-[220px] min-h-[48px] rounded-xl border-2 border-amber-300 bg-white px-3.5 py-2 text-base" />
                         <span className="inline-flex items-center gap-1.5 min-h-[48px] px-3.5 rounded-xl bg-white border border-amber-300 text-amber-900 font-bold text-sm">
-                          <${Icon} name="clock" className="w-4 h-4" /> ${liveTs}
+                          <${Icon} name="clock" className="w-4 h-4" /> เวลาบันทึก: ${liveTs}
                         </span>
                       </div>
                       <label className="flex items-start gap-3 cursor-pointer text-amber-900">
                         <input id="doc-truth-check" type="checkbox" checked=${truthChecked} onChange=${e => setTruthChecked(e.target.checked)} className="mt-1 w-5 h-5 rounded shrink-0" />
-                        <span>ข้าพเจ้าขอรับรองว่าข้อความและเอกสารหลักฐานทั้งหมดเป็นความจริงทุกประการ</span>
+                        <span>ยืนยันว่าข้อมูลและหลักฐานที่แจ้งมานี้เป็นเรื่องจริงทั้งหมด</span>
                       </label>
                     </div>
                   </div>
@@ -1466,7 +1471,7 @@
 
                   ${wizardStep === 4 ? html`
                     <button type="button" onClick=${printSummaryDoc} className="inline-flex items-center gap-2 min-h-[50px] px-4 rounded-xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm">
-                      <${Icon} name="printer" className="w-4 h-4" /> พิมพ์ / PDF
+                      <${Icon} name="printer" className="w-4 h-4" /> บันทึก/พิมพ์เก็บไว้เป็นหลักฐาน
                     </button>
                     <button
                       type="button"
@@ -1476,7 +1481,7 @@
                       className="inline-flex items-center gap-2 min-h-[52px] px-7 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition"
                     >
                       <${Icon} name="checkCircle" className="w-5 h-5" />
-                      ${submitting ? "กำลังส่งคำร้อง..." : "ยืนยันลงนามและส่งเรื่องร้องเรียน"}
+                      ${submitting ? "กำลังส่งเรื่อง..." : "ยืนยันและส่งเรื่องร้องเรียน"}
                     </button>
                   ` : null}
                 </div>
@@ -1658,7 +1663,7 @@
           <div className="max-w-6xl mx-auto space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-4">
-                <img src="/mascot-tracking.jpg" alt="ติดตามสถานะเคส" className="hidden sm:block w-20 h-20 rounded-full object-cover border-4 border-white shadow-sm" />
+                <img src="/mascot-tracking.svg" alt="ติดตามสถานะเคส" className="hidden sm:block w-20 h-20 rounded-full object-cover border-4 border-white shadow-sm" />
                 <div>
                   <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900">ติดตามสถานะเคสเรื่องร้องเรียน</h1>
                   <p className="text-base text-slate-600 mt-1">ตรวจสอบความคืบหน้า ส่งหลักฐานเพิ่มเติมในประวัติ และดูช่องทางติดต่อหน่วยงานที่เกี่ยวข้อง</p>
