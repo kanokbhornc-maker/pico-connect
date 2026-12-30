@@ -236,8 +236,8 @@
         <header className="bg-white border-b border-slate-200 px-4 py-4">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5 cursor-pointer" onClick=${() => onNavigate("landing")}>
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-600 to-navy-900 text-white flex items-center justify-center shadow-sm">
-                <${Icon} name="shieldCheck" className="w-7 h-7" />
+              <div className="w-13 h-13 w-12 h-12 rounded-full bg-white border border-brand-200 p-1 flex items-center justify-center shadow-xs shrink-0">
+                <img src="/mof-seal.svg" alt="ตราสัญลักษณ์กระทรวงการคลัง" className="w-full h-full object-contain" />
               </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -332,25 +332,25 @@
     `;
   }
 
-  // ==================== LANDING PAGE (ACCESSIBLE CIVIC EDITORIAL + LARGE CIRCULAR MASCOTS) ====================
+  // ==================== LANDING PAGE (OFFICIAL MOF / FPO CIVIC EDITORIAL — NO MASCOT) ====================
   function LandingPage({ onNavigate }) {
     const quickCards = [
       {
-        img: "/mascot-directory.svg",
+        img: "/hero-fpo.jpg",
         title: "ตรวจสอบรายชื่อผู้ได้รับอนุญาต",
         desc: "ค้นหาผู้ประกอบธุรกิจสินเชื่อพิโกไฟแนนซ์และพิโกพลัสที่ได้รับอนุญาตครบ 77 จังหวัด นำร่องจังหวัดนครศรีธรรมราช",
         cta: "เปิดแผนที่ตรวจสอบ",
         action: () => onNavigate("home"),
       },
       {
-        img: "/mascot-complaint.svg",
+        img: "/feature-complaint.jpg",
         title: "แจ้งเรื่องร้องเรียนออนไลน์",
         desc: "ยื่นคำร้องแบบทีละขั้นตอน เลือกได้หลายประเด็น พูดเพื่อพิมพ์ข้อความ แนบหลักฐาน/ใบแจ้งความ และยืนยันตัวตนดิจิทัล",
         cta: "เริ่มแจ้งเรื่องร้องเรียน",
         action: () => onNavigate("complaint"),
       },
       {
-        img: "/mascot-tracking.svg",
+        img: "/feature-tracking.jpg",
         title: "ติดตามสถานะ & ติดต่อหน่วยงาน",
         desc: "ตรวจสอบความคืบหน้าเคสแบบเรียลไทม์ แนบหลักฐานเพิ่มเติมในประวัติ และเข้าถึงช่องทางตำรวจ อัยการ ศูนย์ดำรงธรรม สคส.",
         cta: "ติดตามสถานะเคส",
@@ -360,20 +360,21 @@
 
     return html`
       <div>
-        <!-- Hero Banner Framed on Soft Ice-Blue Backdrop with Vayupak Bird Mascot + White Hero Panel Underneath -->
+        <!-- Official Hero Banner with Ministry of Finance Seal + 3D Protection Visual -->
         <section className="bg-[#EAF2FE] pt-8">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <div className="rounded-t-3xl overflow-hidden shadow-lg border border-b-0 border-brand-200 bg-gradient-to-r from-[#F4F8FF] via-[#EAF2FE] to-[#DCEBFF] grid md:grid-cols-12 items-center">
-              <div className="md:col-span-5 p-6 sm:p-8 flex flex-col items-center text-center">
-                <div className="w-56 h-56 sm:w-64 sm:h-64 rounded-full overflow-hidden border-4 border-white shadow-xl bg-[#F4F8FF]">
-                  <img src="/mascot-complaint.svg" alt="น้องวายุภักษ์ Pico Connect ผู้ช่วยรับเรื่องร้องเรียน สศค. 1359" className="w-full h-full object-cover" />
+            <div className="rounded-t-3xl overflow-hidden shadow-lg border border-b-0 border-brand-200 bg-gradient-to-r from-[#0D1730] via-[#013478] to-[#02449B] grid md:grid-cols-12 items-center">
+              <div className="md:col-span-5 p-8 sm:p-10 flex flex-col items-center text-center text-white">
+                <div className="w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-white p-2.5 shadow-2xl ring-4 ring-amber-300/60 flex items-center justify-center">
+                  <img src="/mof-seal.svg" alt="ตราสัญลักษณ์กระทรวงการคลัง" className="w-full h-full object-contain" />
                 </div>
-                <div className="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-brand-200 shadow-xs text-sm font-bold text-brand-700">
-                  <${Icon} name="shieldCheck" className="w-4 h-4 text-amber-500" />
-                  น้องวายุภักษ์ Pico Connect · ผู้ช่วยดูแลสิทธิผู้กู้ สศค. 1359
+                <div className="mt-5 font-extrabold text-lg sm:text-xl tracking-tight text-white">กระทรวงการคลัง</div>
+                <div className="text-sm text-blue-100 mt-0.5">สำนักงานเศรษฐกิจการคลัง (สศค.)</div>
+                <div className="mt-3 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 border border-white/25 text-xs font-bold text-amber-200">
+                  ศูนย์แจ้งการเงินนอกระบบ · สายด่วน 1359
                 </div>
               </div>
-              <div className="md:col-span-7 h-full">
+              <div className="md:col-span-7 h-full bg-white">
                 <img src="/hero-fpo.jpg" alt="ระบบคุ้มครองผู้บริโภคสินเชื่อพิโกไฟแนนซ์ 77 จังหวัด" className="w-full h-full max-h-[380px] object-cover" />
               </div>
             </div>
@@ -421,19 +422,21 @@
 
             <div className="grid md:grid-cols-3 gap-6">
               ${quickCards.map(card => html`
-                <div key=${card.title} className="bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md transition p-7 flex flex-col items-center text-center">
-                  <div className="w-44 h-44 rounded-full overflow-hidden border-4 border-brand-100 shadow-sm mb-6 bg-[#EAF2FE]">
+                <div key=${card.title} className="bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md transition overflow-hidden flex flex-col">
+                  <div className="w-full h-48 overflow-hidden bg-slate-100 border-b border-slate-100">
                     <img src=${card.img} alt=${card.title} className="w-full h-full object-cover" />
                   </div>
-                  <h3 className="text-xl font-bold text-navy-900 mb-2">${card.title}</h3>
-                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed mb-6">${card.desc}</p>
-                  <button
-                    type="button"
-                    onClick=${card.action}
-                    className="mt-auto w-full min-h-[50px] px-5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-base inline-flex items-center justify-center gap-2 transition"
-                  >
-                    ${card.cta} <${Icon} name="arrowRight" className="w-4 h-4" />
-                  </button>
+                  <div className="p-6 flex flex-col flex-1 text-left">
+                    <h3 className="text-xl font-bold text-navy-900 mb-2">${card.title}</h3>
+                    <p className="text-sm sm:text-base text-slate-600 leading-relaxed mb-6">${card.desc}</p>
+                    <button
+                      type="button"
+                      onClick=${card.action}
+                      className="mt-auto w-full min-h-[50px] px-5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-base inline-flex items-center justify-center gap-2 transition"
+                    >
+                      ${card.cta} <${Icon} name="arrowRight" className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               `)}
             </div>
@@ -584,7 +587,9 @@
         <div className="bg-brand-50 border-b border-slate-200 py-8 px-4 sm:px-6">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <img src="/mascot-directory.svg" alt="ตรวจสอบผู้ประกอบการ" className="hidden sm:block w-20 h-20 rounded-full object-cover border-4 border-white shadow-sm" />
+              <div className="hidden sm:flex w-16 h-16 rounded-full bg-white border border-brand-200 p-1.5 shadow-xs items-center justify-center shrink-0">
+                <img src="/mof-seal.svg" alt="ตราสัญลักษณ์กระทรวงการคลัง" className="w-full h-full object-contain" />
+              </div>
               <div>
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900">ตรวจสอบผู้ประกอบการที่ได้รับอนุญาต (77 จังหวัด)</h1>
                 <p className="text-base text-slate-600 mt-1">เลือกจังหวัดบนแผนที่ประเทศไทยเพื่อตรวจสถานะใบอนุญาตก่อนกู้เงิน (จังหวัดนำร่อง: นครศรีธรรมราช)</p>
@@ -972,7 +977,7 @@
       if (!w) { showToast("กรุณาอนุญาต Pop-up เพื่อพิมพ์เอกสาร PDF"); return; }
       w.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"/><title>สรุปบันทึกคำร้องเรียน สศค. 1359</title>
         <style>body{font-family:'Sarabun',sans-serif;padding:32px;color:#0f172a;line-height:1.7;} .sig{margin-top:24px;border-top:1px solid #cbd5e1;padding-top:14px;}</style>
-        </head><body>${el.innerHTML}<div class="sig"><b>ลงลายมือชื่ออิเล็กทรอนิกส์:</b> ${signoffName || "-"}<br/><b>วันเวลาที่ลงนาม (Timestamp):</b> ${liveTs}<br/><b>ความยินยอม PDPA:</b> ยินยอมตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562</div></body></html>`);
+        </head><body>${el.innerHTML}<div class="sig"><b>ลงชื่อผู้ยืนยัน:</b> ${signoffName || "-"}<br/><b>วันเวลาที่บันทึกข้อมูล:</b> ${liveTs}<br/><b>การอนุญาตใช้ข้อมูล:</b> อนุญาตให้เจ้าหน้าที่สำนักงานเศรษฐกิจการคลัง (สศค.) นำข้อมูลไปใช้ช่วยตรวจสอบเรื่องนี้</div></body></html>`);
       w.document.close();
       w.focus();
       w.print();
@@ -1034,8 +1039,8 @@
             <div className="lg:col-span-4 wizard-left text-white p-7 sm:p-8 flex flex-col justify-between gap-6">
               <div className="space-y-6">
                 <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-white/40 bg-[#EAF2FE] shrink-0">
-                    <img src="/mascot-complaint.svg" alt="ผู้ช่วยรับเรื่องร้องเรียน" className="w-full h-full object-cover" />
+                  <div className="w-16 h-16 rounded-full bg-white p-1.5 shadow-md ring-2 ring-amber-300/70 shrink-0 flex items-center justify-center">
+                    <img src="/mof-seal.svg" alt="ตราสัญลักษณ์กระทรวงการคลัง" className="w-full h-full object-contain" />
                   </div>
                   <div>
                     <div className="text-xs font-semibold text-blue-200">ศูนย์แจ้งการเงินนอกระบบ 1359</div>
@@ -1376,16 +1381,17 @@
                   </div>
                 ` : null}
 
-                <!-- ==================== STEP 4: FRIENDLY GRASSROOTS SUMMARY + PDPA + SIGN-OFF ==================== -->
+                <!-- ==================== STEP 4: FRIENDLY GRASSROOTS SUMMARY + CONSENT + SIGN-OFF ==================== -->
                 ${wizardStep === 4 ? html`
                   <div className="space-y-4">
                     <div className="p-4 rounded-2xl bg-brand-50 border border-brand-200 text-sm text-navy-900 leading-relaxed">
-                      <div className="font-extrabold text-base text-brand-700 mb-1">ตรวจทานข้อมูลของท่านอีกครั้งก่อนส่งนะครับ</div>
-                      <div>หากข้อมูลด้านล่างถูกต้องครบถ้วนแล้ว กดติ๊กอนุญาตให้เจ้าหน้าที่ใช้ข้อมูลเพื่อช่วยเหลือท่าน แล้วพิมพ์ชื่อลงท้ายเพื่อยืนยันส่งเรื่องได้เลยครับ (หากต้องการแก้ไข กดปุ่ม <b>“ย้อนกลับ”</b> ได้ทันที)</div>
+                      <div className="font-extrabold text-base text-brand-700 mb-1">ช่วยตรวจทานข้อมูลอีกครั้งก่อนกดส่งนะครับ</div>
+                      <div>อ่านดูข้อมูลที่กรอกไว้ด้านล่างว่าถูกต้องไหม ถ้าต้องแก้ตรงไหนกดปุ่ม <b>“ย้อนกลับ”</b> ได้เลยครับ ถ้าครบถูกต้องแล้ว ให้ติ๊กถูก 2 ช่องด้านล่าง แล้วพิมพ์ชื่อเพื่อยืนยันส่งเรื่องได้เลย</div>
                     </div>
 
                     <div id="printable-complaint-doc" className="rounded-2xl border-2 border-slate-200 bg-slate-50/70 p-5 text-sm text-slate-800 space-y-2.5 leading-relaxed">
-                      <div className="text-center border-b-2 border-brand-600 pb-3 mb-2">
+                      <div className="flex flex-col items-center text-center border-b-2 border-brand-600 pb-3 mb-2">
+                        <img src="/mof-seal.svg" alt="ตราสัญลักษณ์กระทรวงการคลัง" className="w-12 h-12 object-contain mb-1.5" />
                         <div className="font-extrabold text-base text-brand-700">สรุปเรื่องร้องเรียนของท่าน (สินเชื่อพิโกไฟแนนซ์)</div>
                         <div className="text-xs text-slate-500">สำนักงานเศรษฐกิจการคลัง (สศค.) กระทรวงการคลัง · ศูนย์แจ้งการเงินนอกระบบ สายด่วน 1359</div>
                       </div>
@@ -1416,8 +1422,8 @@
                       <label className="flex items-start gap-3 cursor-pointer">
                         <input id="doc-pdpa-consent" type="checkbox" checked=${pdpaConsent} onChange=${e => setPdpaConsent(e.target.checked)} className="mt-1 w-5 h-5 rounded text-brand-600 shrink-0" />
                         <span>
-                          <b className="text-navy-900">อนุญาตให้เจ้าหน้าที่ สศค. ใช้ข้อมูลเพื่อช่วยตรวจสอบเรื่องนี้ (พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล) <span className="text-red-600">*</span></b><br />
-                          <span className="text-slate-700 text-sm">ท่านอนุญาตให้เจ้าหน้าที่สำนักงานเศรษฐกิจการคลัง (สศค.) เก็บและนำข้อมูลพร้อมหลักฐานที่แนบมานี้ ไปใช้ตรวจสอบบริษัทเงินกู้ และช่วยส่งต่อให้ตำรวจ อัยการ หรือหน่วยงานที่เกี่ยวข้องดูแลท่าน โดยข้อมูลส่วนตัวของท่านจะถูกเก็บเป็นความลับอย่างปลอดภัย</span>
+                          <b className="text-navy-900">อนุญาตให้เจ้าหน้าที่นำข้อมูลไปช่วยตรวจสอบเรื่องนี้ <span className="text-red-600">*</span></b><br />
+                          <span className="text-slate-700 text-sm">อนุญาตให้เจ้าหน้าที่สำนักงานเศรษฐกิจการคลัง (สศค.) เก็บและใช้ข้อมูลพร้อมหลักฐานที่แนบไว้ เพื่อไปตรวจสอบบริษัทเงินกู้ และส่งต่อให้ตำรวจ อัยการ หรือหน่วยงานที่เกี่ยวข้องช่วยดูแลท่าน (ข้อมูลของท่านจะถูกเก็บเป็นความลับอย่างปลอดภัยตามกฎหมาย)</span>
                         </span>
                       </label>
                     </div>
@@ -1426,7 +1432,7 @@
                     <div className="p-4 rounded-2xl bg-amber-50 border-2 border-amber-200 text-sm space-y-3">
                       <div className="font-bold text-amber-900 flex items-center gap-2">
                         <${Icon} name="penTool" className="w-5 h-5" />
-                        ลงชื่อยืนยันว่าเรื่องที่แจ้งเป็นความจริง <span className="text-red-600">*</span>
+                        ลงชื่อยืนยันก่อนส่งเรื่อง <span className="text-red-600">*</span>
                       </div>
                       <div className="flex flex-wrap items-center gap-2.5">
                         <input id="doc-signoff-name" type="text" value=${signoffName} onInput=${e => setSignoffName(e.target.value)} placeholder="พิมพ์ชื่อ-นามสกุลของท่านที่นี่" className="flex-1 min-w-[220px] min-h-[48px] rounded-xl border-2 border-amber-300 bg-white px-3.5 py-2 text-base" />
@@ -1663,7 +1669,9 @@
           <div className="max-w-6xl mx-auto space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-4">
-                <img src="/mascot-tracking.svg" alt="ติดตามสถานะเคส" className="hidden sm:block w-20 h-20 rounded-full object-cover border-4 border-white shadow-sm" />
+                <div className="hidden sm:flex w-16 h-16 rounded-full bg-white border border-brand-200 p-1.5 shadow-xs items-center justify-center shrink-0">
+                  <img src="/mof-seal.svg" alt="ตราสัญลักษณ์กระทรวงการคลัง" className="w-full h-full object-contain" />
+                </div>
                 <div>
                   <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900">ติดตามสถานะเคสเรื่องร้องเรียน</h1>
                   <p className="text-base text-slate-600 mt-1">ตรวจสอบความคืบหน้า ส่งหลักฐานเพิ่มเติมในประวัติ และดูช่องทางติดต่อหน่วยงานที่เกี่ยวข้อง</p>
