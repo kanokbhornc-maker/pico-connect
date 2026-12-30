@@ -1,528 +1,858 @@
-// Officer Regulator Dashboard & Evidence Dossier (with Officer Login Gate)
-const OFFICER = {
-  token: sessionStorage.getItem("fpo_officer_token") || "",
-  user: JSON.parse(sessionStorage.getItem("fpo_officer_user") || "null"),
-  currentCompanyId: null,
-  currentDossier: null,
-  selectedComplaintId: null,
-};
+// React 18 + Tailwind + Shadcn UI — Officer Login Gate, Regulator Dashboard & Evidence Dossier
+(function () {
+  const { useState, useEffect, useCallback } = React;
+  const html = htm.bind(React.createElement);
 
-function officerHeaders(extra = {}) {
-  return { ...extra, "X-Officer-Token": OFFICER.token };
-}
+  const LICENSE_STATUS = {
+    active: { text: "ได้รับอนุญาต (เปิดดำเนินการ)", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+    suspended: { text: "ถูกสั่งพัก / ระงับชั่วคราว", cls: "bg-amber-50 text-amber-700 border-amber-200" },
+    revoked: { text: "ถูกเพิกถอนใบอนุญาต", cls: "bg-red-50 text-red-700 border-red-200" },
+    closed: { text: "เลิกกิจการแล้ว", cls: "bg-slate-100 text-slate-600 border-slate-200" },
+  };
 
-function showOfficerLoginGate() {
-  document.getElementById("officer-login-view").style.display = "block";
-  document.getElementById("officer-list-view").style.display = "none";
-  document.getElementById("officer-dossier-view").style.display = "none";
-}
+  const RISK_STYLE = {
+    red: { dot: "bg-red-600", badge: "bg-red-50 text-red-700 border-red-200", hex: "#DC2626" },
+    yellow: { dot: "bg-amber-500", badge: "bg-amber-50 text-amber-700 border-amber-200", hex: "#D97706" },
+    green: { dot: "bg-emerald-600", badge: "bg-emerald-50 text-emerald-700 border-emerald-200", hex: "#059669" },
+  };
 
-async function openOfficerView() {
-  if (!OFFICER.token) {
-    showOfficerLoginGate();
-    return;
-  }
-  const res = await fetch("/api/officer/me", { headers: officerHeaders() });
-  const data = await res.json();
-  if (!data.authenticated) {
-    OFFICER.token = "";
-    OFFICER.user = null;
-    sessionStorage.removeItem("fpo_officer_token");
-    sessionStorage.removeItem("fpo_officer_user");
-    showOfficerLoginGate();
-    return;
-  }
-  OFFICER.user = data;
-  document.getElementById("officer-login-view").style.display = "none";
-  document.getElementById("officer-user-badge").textContent = `👤 ${data.name}`;
-  closeDossier();
-  loadOfficerDashboard();
-}
+  window.OfficerPortalComponent = function OfficerPortal({ provinces, issues, caseSteps, showToast, onOpenCase }) {
+    const Icon = window.UI.Icon;
+    const [token, setToken] = useState(() => sessionStorage.getItem("fpo_officer_token") || "");
+    const [user, setUser] = useState(() => {
+      try { return JSON.parse(sessionStorage.getItem("fpo_officer_user") || "null"); } catch { return null; }
+    });
+    const [authChecked, setAuthChecked] = useState(false);
 
-async function submitOfficerLogin(e) {
-  e.preventDefault();
-  const username = document.getElementById("off-login-user").value.trim();
-  const password = document.getElementById("off-login-pass").value.trim();
-  const errEl = document.getElementById("off-login-error");
-  errEl.style.display = "none";
+    // Login state
+    const [loginUser, setLoginUser] = useState("officer");
+    const [loginPass, setLoginPass] = useState("fpo1359");
+    const [loginErr, setLoginErr] = useState("");
+    const [loginLoading, setLoginLoading] = useState(false);
 
-  const res = await fetch("/api/officer/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username, password })
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    errEl.textContent = data.error || "เข้าสู่ระบบไม่สำเร็จ";
-    errEl.style.display = "block";
-    return;
-  }
-  OFFICER.token = data.token;
-  OFFICER.user = data;
-  sessionStorage.setItem("fpo_officer_token", data.token);
-  sessionStorage.setItem("fpo_officer_user", JSON.stringify(data));
-  showToast(`ยินดีต้อนรับ ${data.name}`);
-  openOfficerView();
-}
+    // Dashboard state
+    const [q, setQ] = useState("");
+    const [provinceId, setProvinceId] = useState("all");
+    const [riskLevel, setRiskLevel] = useState("all");
+    const [issueType, setIssueType] = useState("all");
+    const [dashData, setDashData] = useState(null);
+    const [loadingDash, setLoadingDash] = useState(false);
 
-async function logoutOfficer() {
-  if (OFFICER.token) {
-    await fetch("/api/officer/logout", { method: "POST", headers: officerHeaders() });
-  }
-  OFFICER.token = "";
-  OFFICER.user = null;
-  sessionStorage.removeItem("fpo_officer_token");
-  sessionStorage.removeItem("fpo_officer_user");
-  showToast("ออกจากระบบเจ้าหน้าที่ สศค. แล้ว");
-  showOfficerLoginGate();
-}
+    // Dossier state
+    const [dossier, setDossier] = useState(null);
+    const [selectedCaseId, setSelectedCaseId] = useState(null);
+    const [editGrade, setEditGrade] = useState("A");
+    const [editStep, setEditStep] = useState(1);
+    const [editAdvice, setEditAdvice] = useState("");
 
-const RISK_DOT_CLASS = {
-  red: "dot-red",
-  yellow: "dot-amber",
-  green: "dot-green",
-};
+    // Modals
+    const [reviewModal, setReviewModal] = useState(null);
+    const [previewFile, setPreviewFile] = useState(null);
 
-const RISK_BADGE_CLASS = {
-  red: "badge-red",
-  yellow: "badge-amber",
-  green: "badge-green",
-};
+    const headers = useCallback((extra = {}) => ({ ...extra, "X-Officer-Token": token }), [token]);
 
-function populateOfficerFilters() {
-  const provSel = document.getElementById("off-province");
-  if (provSel && APP.provinces.length) {
-    const sortedProvs = [...APP.provinces].sort((a, b) => a.name.localeCompare(b.name, "th"));
-    provSel.innerHTML = `<option value="all">ทุกจังหวัด (77 จังหวัด)</option>` +
-      sortedProvs.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("");
-  }
-  const issueSel = document.getElementById("off-issue");
-  if (issueSel && APP.issues.length) {
-    issueSel.innerHTML = `<option value="all">ทุกประเด็นร้องเรียน</option>` +
-      APP.issues.map(i => `<option value="${i.id}">${esc(i.label)}</option>`).join("");
-  }
-}
+    // Verify token on mount
+    useEffect(() => {
+      let active = true;
+      async function verify() {
+        if (!token) {
+          setAuthChecked(true);
+          return;
+        }
+        try {
+          const res = await fetch("/api/officer/me", { headers: { "X-Officer-Token": token } });
+          const data = await res.json();
+          if (!active) return;
+          if (!data.authenticated) {
+            setToken("");
+            setUser(null);
+            sessionStorage.removeItem("fpo_officer_token");
+            sessionStorage.removeItem("fpo_officer_user");
+          } else {
+            setUser(data);
+          }
+        } catch {
+          // ignore
+        } finally {
+          if (active) setAuthChecked(true);
+        }
+      }
+      verify();
+      return () => { active = false; };
+    }, [token]);
 
-async function loadOfficerDashboard() {
-  const q = document.getElementById("off-search")?.value.trim() || "";
-  const province_id = document.getElementById("off-province")?.value || "all";
-  const risk_level = document.getElementById("off-risk")?.value || "all";
-  const issue_type = document.getElementById("off-issue")?.value || "all";
+    const loadDashboard = useCallback(async () => {
+      if (!token) return;
+      setLoadingDash(true);
+      try {
+        const params = new URLSearchParams({ q, province_id: provinceId, risk_level: riskLevel, issue_type: issueType });
+        const res = await fetch(`/api/officer/dashboard?${params.toString()}`, { headers: { "X-Officer-Token": token } });
+        if (res.status === 401) {
+          setToken("");
+          setUser(null);
+          return;
+        }
+        const data = await res.json();
+        setDashData(data);
+      } finally {
+        setLoadingDash(false);
+      }
+    }, [token, q, provinceId, riskLevel, issueType]);
 
-  const params = new URLSearchParams({ q, province_id, risk_level, issue_type });
-  const res = await fetch(`/api/officer/dashboard?${params.toString()}`, { headers: officerHeaders() });
-  if (res.status === 401) {
-    showOfficerLoginGate();
-    return;
-  }
-  const data = await res.json();
+    useEffect(() => {
+      if (token && authChecked && !dossier) {
+        loadDashboard();
+      }
+    }, [token, authChecked, dossier, loadDashboard]);
 
-  // KPI strip & Alert badges
-  document.getElementById("kpi-red").textContent = data.summary.red;
-  document.getElementById("kpi-yellow").textContent = data.summary.yellow;
-  document.getElementById("kpi-green").textContent = data.summary.green;
-  const complaintsBadge = document.getElementById("kpi-complaints-badge");
-  if (complaintsBadge) complaintsBadge.textContent = `${data.summary.total_complaints} เคสในระบบ`;
-  const newBadge = document.getElementById("officer-new-cases-badge");
-  if (newBadge) newBadge.textContent = `🆕 เคสใหม่รอคัดกรอง: ${data.summary.new_alert_companies || 0} บริษัท`;
-  const revBadge = document.getElementById("officer-review-due-badge");
-  if (revBadge) revBadge.textContent = `📅 ใกล้ทบทวนใบอนุญาต: ${data.summary.review_due_soon_count || 0} บริษัท`;
-  document.getElementById("red-banner-count").textContent = `พบ ${data.summary.red} ราย (แสดง 3 รายวิกฤตบนสุด)`;
-
-  // Critical Red Headline Banner (Slide 7)
-  const redEl = document.getElementById("critical-red-cards");
-  if (!data.red_headline.length) {
-    redEl.innerHTML = `<div style="grid-column:1/-1; opacity:0.9;">ขณะนี้ไม่มีผู้ประกอบการสถานะไฟแดง</div>`;
-  } else {
-    redEl.innerHTML = data.red_headline.slice(0, 3).map(op => `
-      <div class="critical-card" onclick="openDossier(${op.id})">
-        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
-          <span class="dot-status dot-red" style="width:14px; height:14px; margin:0;"></span>
-          <b style="font-size:15px;">${esc(op.name)}</b>
-          ${op.has_new_case ? `<span class="badge-new-alert" title="มีเคสร้องเรียนใหม่รอคัดกรอง ${op.new_case_count} เคส">NEW</span>` : ""}
-        </div>
-        <div style="font-size:12.5px; color:var(--slate-600);">
-          คะแนน <b>${op.total_score}</b> · เคสที่ยืนยัน <b>${op.verified_count}</b> · จ.${esc(op.province_name)}
-        </div>
-        <div style="font-size:12px; color:var(--red-700); font-weight:600; margin-top:4px;">
-          ${op.hard_triggers.length ? `⚠️ ${esc(op.hard_triggers[0])}` : `ประเด็นหลัก: ${esc(op.top_issue)}`}
-        </div>
-      </div>
-    `).join("");
-  }
-
-  // Operator Registry Table
-  const tbody = document.getElementById("officer-table-body");
-  if (!data.operators.length) {
-    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:26px; color:var(--slate-500);">ไม่พบผู้ประกอบการตามเงื่อนไขที่กรอง</td></tr>`;
-  } else {
-    tbody.innerHTML = data.operators.map(op => {
-      const reviewBtnCls = op.review_due_soon ? "btn-review-due" : "btn-review-normal";
-      const reviewBtnText = op.review_due_soon
-        ? `🔔 แจ้งเตือนทบทวน (อีก ${op.days_until_review} วัน)`
-        : `🔔 แจ้งเตือนทบทวนใบอนุญาต`;
-      return `
-      <tr>
-        <td>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span class="dot-status ${RISK_DOT_CLASS[op.risk_level] || "dot-slate"}" style="width:13px; height:13px; margin:0; flex-shrink:0;"></span>
-            <div>
-              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                <b>${esc(op.name)}</b>
-                ${op.has_new_case ? `<span class="badge-new-alert" title="มีเคสร้องเรียนใหม่รอคัดกรอง ${op.new_case_count} เคส">NEW</span>` : ""}
-              </div>
-              <div style="font-size:11.5px; color:var(--slate-500);">${esc(op.license_no)}${op.has_new_case ? ` · <span style="color:#DC2626; font-weight:600;">มีเคสใหม่ ${op.new_case_count} เคส</span>` : ""}</div>
-            </div>
-          </div>
-        </td>
-        <td>${esc(op.province_name)}</td>
-        <td><span class="badge badge-teal">${esc(op.license_type)}</span></td>
-        <td>
-          <b>${op.total_score}</b>
-          ${op.hard_triggers.length ? `<div style="font-size:11px; color:var(--red-600); font-weight:600;">Hard Trigger</div>` : ""}
-        </td>
-        <td><b>${op.case_count_90d}</b></td>
-        <td><span class="badge ${RISK_BADGE_CLASS[op.risk_level] || "badge-slate"}">${esc(op.risk_label)}</span></td>
-        <td>
-          <div style="font-size:11.5px; color:${op.review_due_soon ? "#B45309" : "var(--slate-500)"}; font-weight:${op.review_due_soon ? "700" : "400"}; margin-bottom:4px;">
-            ครบกำหนด: ${esc(op.annual_review_due_date || "-")}
-          </div>
-          <button class="btn btn-sm ${reviewBtnCls}" onclick="openLicenseReviewModal(${op.id}, '${esc(op.name).replace(/'/g, "\\'")}', '${esc(op.license_no)}', '${esc(op.annual_review_due_date || "-")}', ${op.days_until_review ?? 0})">
-            ${reviewBtnText}
-          </button>
-        </td>
-        <td>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-primary btn-sm" onclick="openDossier(${op.id})">ดูหลักฐาน</button>
-            <a class="btn btn-sm" href="/api/officer/companies/${op.id}/export-excel?token=${encodeURIComponent(OFFICER.token)}" style="text-decoration:none; border-color:#15803D; color:#15803D;" title="ดาวน์โหลดรายชื่อผู้ร้องเรียนบริษัทนี้เป็น Excel (.xlsx)">📊 Excel</a>
-          </div>
-        </td>
-      </tr>
-    `;
-    }).join("");
-  }
-
-  // Unassigned / Impersonation complaints
-  const unSec = document.getElementById("unassigned-section");
-  const unList = document.getElementById("unassigned-list");
-  if (data.unassigned_complaints && data.unassigned_complaints.length) {
-    unSec.style.display = "block";
-    unList.innerHTML = data.unassigned_complaints.map(c => `
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:9px 12px; border:1px solid #FECACA; background:var(--red-50); border-radius:8px; margin-bottom:6px; font-size:13px;">
-        <div>
-          <b>${esc(c.case_code)}</b> · ${esc(c.operator_name_input)} (จ.${esc(c.province_name)}) · ประเด็น: ${esc(c.issue_label)}
-        </div>
-        <button class="btn btn-sm" onclick="switchView('tracking'); lookupCase('${esc(c.case_code)}')">ดูเคส</button>
-      </div>
-    `).join("");
-  } else {
-    unSec.style.display = "none";
-  }
-}
-
-async function openDossier(operatorId, preserveSelectedComplaintId = null) {
-  OFFICER.currentCompanyId = operatorId;
-  document.getElementById("officer-list-view").style.display = "none";
-  document.getElementById("officer-dossier-view").style.display = "block";
-  const container = document.getElementById("dossier-content");
-  container.innerHTML = `<div class="card" style="text-align:center; padding:32px;">กำลังโหลดแฟ้มหลักฐานผู้ประกอบการ...</div>`;
-
-  const res = await fetch(`/api/officer/companies/${operatorId}`, { headers: officerHeaders() });
-  if (res.status === 401) {
-    showOfficerLoginGate();
-    return;
-  }
-  const data = await res.json();
-  if (!res.ok) {
-    container.innerHTML = `<div class="card" style="color:var(--red-600);">${esc(data.error || "โหลดข้อมูลไม่สำเร็จ")}</div>`;
-    return;
-  }
-
-  OFFICER.currentDossier = data;
-  if (preserveSelectedComplaintId && data.complaints.some(c => c.id === preserveSelectedComplaintId)) {
-    OFFICER.selectedComplaintId = preserveSelectedComplaintId;
-  } else {
-    OFFICER.selectedComplaintId = data.complaints.length ? data.complaints[0].id : null;
-  }
-  renderDossier();
-}
-
-function closeDossier() {
-  const listView = document.getElementById("officer-list-view");
-  const dosView = document.getElementById("officer-dossier-view");
-  if (listView) listView.style.display = "block";
-  if (dosView) dosView.style.display = "none";
-}
-
-function renderDossier() {
-  const { operator: op, risk, complaints, actions } = OFFICER.currentDossier;
-  const selectedCase = complaints.find(c => c.id === OFFICER.selectedComplaintId) || complaints[0] || null;
-  const container = document.getElementById("dossier-content");
-
-  const stInfo = LICENSE_STATUS_LABEL[op.license_status] || { text: op.license_status, cls: "badge-slate" };
-  const colorHex = risk.risk_level === "red" ? "#DC2626" : (risk.risk_level === "yellow" ? "#D97706" : (risk.risk_level === "green" ? "#1E9E5A" : "#64748B"));
-
-  const barsHtml = Object.values(risk.breakdown).map(b => {
-    const pct = Math.min(100, Math.round((b.score / b.max) * 100));
-    return `
-      <div class="score-bar-row">
-        <div class="score-bar-head">
-          <span>${esc(b.label)}</span>
-          <span>${b.score}/${b.max}</span>
-        </div>
-        <div class="score-bar-track">
-          <div class="score-bar-fill" style="width:${pct}%;"></div>
-        </div>
-      </div>
-    `;
-  }).join("");
-
-  const casesHtml = complaints.length
-    ? complaints.map(c => {
-        const isSel = selectedCase && c.id === selectedCase.id;
-        const gradeCls = c.evidence_grade === "A" ? "btn-primary" : (c.evidence_grade === "B" ? "btn-navy" : "");
-        return `
-          <div class="case-item-card ${isSel ? "selected" : ""}" onclick="selectDossierCase(${c.id})">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <div>
-                <div style="font-weight:700; font-size:14.5px; color:var(--teal-900);">${esc(c.case_code)}</div>
-                <div style="font-size:13px; color:var(--slate-700);">${esc(c.issue_label)}</div>
-                <div style="font-size:11.5px; color:var(--slate-500); margin-top:2px;">${esc(c.created_at)} · ขั้นที่ ${c.step}/5</div>
-              </div>
-              <span class="btn btn-sm ${gradeCls}" style="pointer-events:none;">หลักฐาน ${esc(c.evidence_grade)}</span>
-            </div>
-          </div>
-        `;
-      }).join("")
-    : `<div style="text-align:center; padding:26px; color:var(--slate-500);">ยังไม่มีคำร้องเรียนจากประชาชนสำหรับบริษัทนี้</div>`;
-
-  // Right Panel: Selected Case Evidence Viewer + Officer Update Controls + Company Action Buttons (Slide 8)
-  let rightPanelHtml = "";
-  if (selectedCase) {
-    const filesHtml = selectedCase.files && selectedCase.files.length
-      ? selectedCase.files.map(f => `
-          <div style="display:flex; justify-content:space-between; align-items:center; background:var(--slate-100); padding:8px 10px; border-radius:8px; margin-bottom:7px; font-size:13px;">
-            <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:210px;" title="${esc(f.original_name)}">
-              📄 <b>${esc(f.original_name)}</b>
-              <div style="font-size:11px; color:var(--slate-500);">${esc(f.checklist_item || "หลักฐาน")}</div>
-            </div>
-            <button class="btn btn-sm btn-primary" onclick="previewEvidence('${esc(f.url)}', '${esc(f.original_name)}', '${esc(f.mime_type || "")}')">เปิดดู</button>
-          </div>
-        `).join("")
-      : `<div style="font-size:13px; color:var(--slate-500); margin-bottom:10px;">เคสนี้ไม่มีไฟล์หลักฐานแนบ</div>`;
-
-    rightPanelHtml = `
-      <div style="font-weight:700; font-size:15px; color:var(--teal-900); margin-bottom:8px;">
-        หลักฐานของเคส ${esc(selectedCase.case_code)}
-      </div>
-      <div style="font-size:13px; color:var(--slate-700); background:#F8FAFC; padding:10px; border-radius:8px; margin-bottom:10px; border:1px solid var(--slate-200);">
-        <b>ผู้ร้อง:</b> ${esc(selectedCase.complainant_name || "-")} (${esc(selectedCase.complainant_phone || "-")})<br/>
-        <b>เลขบัตร ปชช.:</b> ${esc(selectedCase.complainant_national_id || "-")}<br/>
-        <b>ที่อยู่ตามทะเบียนบ้าน:</b> ${esc(selectedCase.complainant_address || "-")}<br/>
-        ${selectedCase.complainant_work_address ? `<b>ที่อยู่ที่ทำงาน:</b> ${esc(selectedCase.complainant_work_address)}<br/>` : ""}
-        <b>รายละเอียด:</b> ${esc(selectedCase.description || "-")}
-      </div>
-      ${filesHtml}
-
-      <!-- Officer Grade & Step Editor -->
-      <div style="border-top:1px solid var(--slate-200); margin-top:12px; padding-top:12px;">
-        <div style="font-weight:700; font-size:13.5px; color:var(--navy-800); margin-bottom:8px;">อัปเดตเกรดหลักฐานและสถานะเคส</div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-          <div>
-            <label style="font-size:12px; color:var(--slate-600);">เกรดหลักฐาน</label>
-            <select id="edit-case-grade" class="select" style="padding:6px 8px; font-size:13px;">
-              <option value="A" ${selectedCase.evidence_grade === "A" ? "selected" : ""}>เกรด A (สัญญา/สลิป)</option>
-              <option value="B" ${selectedCase.evidence_grade === "B" ? "selected" : ""}>เกรด B (บางส่วน)</option>
-              <option value="C" ${selectedCase.evidence_grade === "C" ? "selected" : ""}>เกรด C (ข้อกล่าวหา)</option>
-            </select>
-          </div>
-          <div>
-            <label style="font-size:12px; color:var(--slate-600);">ขั้นสถานะ (1–5)</label>
-            <select id="edit-case-step" class="select" style="padding:6px 8px; font-size:13px;">
-              ${APP.caseSteps.map(s => `<option value="${s.step}" ${selectedCase.step === s.step ? "selected" : ""}>${s.step}. ${esc(s.label)}</option>`).join("")}
-            </select>
-          </div>
-        </div>
-        <textarea id="edit-case-advice" class="textarea" rows="2" style="font-size:12.5px; margin-bottom:8px;" placeholder="ข้อเสนอแนะถึงประชาชน...">${esc(selectedCase.officer_advice || "")}</textarea>
-        <button class="btn btn-navy btn-block btn-sm" onclick="saveCaseUpdate(${selectedCase.id})">💾 บันทึกการพิจารณาเคส (คำนวณคะแนนใหม่ทันที)</button>
-      </div>
-    `;
-  } else {
-    rightPanelHtml = `<div style="color:var(--slate-500); font-size:13.5px;">เลือกคำร้องด้านซ้ายเพื่อดูหลักฐาน</div>`;
-  }
-
-  const actionLogHtml = actions.length
-    ? actions.slice(0, 5).map(a => `
-        <div style="font-size:12px; padding:6px 0; border-bottom:1px solid var(--slate-100);">
-          <div style="color:var(--slate-500);">${esc(a.created_at)} · ${esc(a.officer_name)}</div>
-          <div style="color:var(--slate-800);">${esc(a.note)}</div>
-        </div>
-      `).join("")
-    : `<div style="font-size:12px; color:var(--slate-500);">ยังไม่มีบันทึกการดำเนินการ</div>`;
-
-  container.innerHTML = `
-    <div class="dossier-grid">
-      <!-- Left: Company Score & 5-Component Breakdown (Slide 8) -->
-      <div class="card">
-        <h2 style="margin:0 0 4px; font-size:18px; color:var(--teal-900);">${esc(op.name)}</h2>
-        <div style="font-size:12.5px; color:var(--slate-600); margin-bottom:10px;">
-          จ.${esc(op.province_name)} · ${esc(op.license_type)} (${esc(op.license_no)})<br/>
-          <span class="badge ${stInfo.cls}" style="margin-top:4px;">${stInfo.text}</span>
-        </div>
-
-        <div style="display:flex; align-items:center; gap:14px; margin:14px 0 18px;">
-          <div style="width:54px; height:54px; border-radius:50%; background:${colorHex}; flex-shrink:0; box-shadow:0 4px 12px rgba(0,0,0,0.18);"></div>
-          <div>
-            <div style="font-size:21px; font-weight:700; color:${colorHex};">
-              ${esc(risk.risk_label)} · คะแนน ${risk.total_score}
-            </div>
-            <div style="font-size:12px; color:var(--slate-500);">คะแนนความเสี่ยง 0–100 (ใช้ภายใน สศค.)</div>
-          </div>
-        </div>
-
-        ${barsHtml}
-
-        ${risk.hard_triggers.length ? `
-          <div style="margin-top:12px; padding:10px; background:var(--red-50); border:1px solid #FECACA; border-radius:8px; color:var(--red-700); font-size:12.5px; font-weight:700;">
-            🚨 Hard Trigger:<br/>${risk.hard_triggers.map(t => `• ${esc(t)}`).join("<br/>")}
-          </div>
-        ` : ""}
-
-        <div style="margin-top:16px; border-top:1px solid var(--slate-200); padding-top:10px;">
-          <div style="font-weight:700; font-size:13px; color:var(--teal-900); margin-bottom:4px;">ประวัติการดำเนินการ สศค.</div>
-          ${actionLogHtml}
-        </div>
-      </div>
-
-      <!-- Center: Complaints List -->
-      <div class="card">
-        <div style="font-weight:700; font-size:16px; color:var(--teal-900); margin-bottom:12px;">
-          คำร้องจากประชาชน (${complaints.length})
-        </div>
-        ${casesHtml}
-      </div>
-
-      <!-- Right: One-Click Evidence Viewer & Official Actions -->
-      <div class="card">
-        ${rightPanelHtml}
-
-        <div style="border-top:1px solid var(--slate-200); margin-top:14px; padding-top:14px; display:flex; flex-direction:column; gap:8px;">
-          <a class="btn btn-primary btn-block" href="/api/officer/companies/${op.id}/bundle?token=${encodeURIComponent(OFFICER.token)}" target="_blank" style="text-decoration:none;">
-            📥 ดาวน์โหลดแฟ้มหลักฐานรวม (PDF)
-          </a>
-          <a class="btn btn-block" href="/api/officer/companies/${op.id}/export-excel?token=${encodeURIComponent(OFFICER.token)}" style="text-decoration:none; background:#15803D; border-color:#15803D; color:#FFFFFF;">
-            📊 ดาวน์โหลดข้อมูลรายบริษัท (Excel .xlsx)
-          </a>
-          <button class="btn btn-block" onclick="triggerOfficerAction(${op.id}, 'request_docs')">📨 ขอเอกสารจากบริษัท</button>
-          <button class="btn btn-block" style="border-color:var(--red-600); color:var(--red-600);" onclick="triggerOfficerAction(${op.id}, 'record_no_show')">
-            ⚠️ บันทึกไม่มาชี้แจง (ปัจจุบัน ${op.no_show_count} ครั้ง)
-          </button>
-          <button class="btn btn-block" onclick="triggerOfficerAction(${op.id}, 'forward_legal')">⚖️ ส่งต่อตำรวจ / อัยการ</button>
-          <button class="btn btn-block" onclick="triggerOfficerAction(${op.id}, 'record_measure')">📝 บันทึกมาตรการกำกับดูแล</button>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-function selectDossierCase(caseId) {
-  OFFICER.selectedComplaintId = caseId;
-  renderDossier();
-}
-
-function previewEvidence(url, name, mime) {
-  let content = "";
-  if (mime.startsWith("image/") || /\.(png|jpe?g|gif|webp|svg)$/i.test(url)) {
-    content = `<img src="${esc(url)}" alt="${esc(name)}" style="max-width:100%; border-radius:8px; border:1px solid var(--slate-200);" />`;
-  } else if (mime.startsWith("audio/") || /\.(mp3|wav|m4a|ogg)$/i.test(url)) {
-    content = `<audio controls src="${esc(url)}" style="width:100%;"></audio>`;
-  } else if (mime === "application/pdf" || /\.pdf$/i.test(url)) {
-    content = `<iframe src="${esc(url)}" style="width:100%; height:440px; border:1px solid var(--slate-200); border-radius:8px;"></iframe>`;
-  } else {
-    content = `<div style="padding:18px; text-align:center;">ไม่สามารถแสดงตัวอย่างไฟล์ประเภทนี้ได้โดยตรง</div>`;
-  }
-  openModal(`One-Click Evidence Viewer · ${name}`, `
-    <div style="text-align:center;">
-      ${content}
-      <div style="margin-top:14px; display:flex; justify-content:flex-end; gap:8px;">
-        <a class="btn btn-primary" href="${esc(url)}" target="_blank" download>ดาวน์โหลดไฟล์ต้นฉบับ</a>
-        <button class="btn" onclick="closeModal()">ปิด</button>
-      </div>
-    </div>
-  `);
-}
-
-async function saveCaseUpdate(complaintId) {
-  const grade = document.getElementById("edit-case-grade").value;
-  const step = parseInt(document.getElementById("edit-case-step").value, 10);
-  const advice = document.getElementById("edit-case-advice").value.trim();
-
-  const res = await fetch(`/api/officer/complaints/${complaintId}/update`, {
-    method: "POST",
-    headers: officerHeaders({ "Content-Type": "application/json" }),
-    body: JSON.stringify({
-      evidence_grade: grade,
-      step,
-      officer_advice: advice,
-      verified_by_officer: true
-    })
-  });
-  if (res.ok) {
-    showToast("บันทึกเกรดหลักฐานและคำนวณคะแนนความเสี่ยงใหม่แล้ว");
-    openDossier(OFFICER.currentCompanyId, complaintId);
-  } else {
-    showToast("บันทึกไม่สำเร็จ");
-  }
-}
-
-async function triggerOfficerAction(operatorId, actionType) {
-  const res = await fetch(`/api/officer/companies/${operatorId}/action`, {
-    method: "POST",
-    headers: officerHeaders({ "Content-Type": "application/json" }),
-    body: JSON.stringify({ action_type: actionType })
-  });
-  const data = await res.json();
-  if (res.ok) {
-    showToast(`บันทึกการดำเนินการสำเร็จ: ${data.note}`);
-    if (OFFICER.currentCompanyId === operatorId && document.getElementById("officer-dossier-view").style.display !== "none") {
-      openDossier(operatorId, OFFICER.selectedComplaintId);
-    } else {
-      loadOfficerDashboard();
+    async function handleLogin(e) {
+      e.preventDefault();
+      setLoginErr("");
+      setLoginLoading(true);
+      try {
+        const res = await fetch("/api/officer/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: loginUser.trim(), password: loginPass.trim() }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setLoginErr(data.error || "เข้าสู่ระบบไม่สำเร็จ");
+          return;
+        }
+        setToken(data.token);
+        setUser(data);
+        sessionStorage.setItem("fpo_officer_token", data.token);
+        sessionStorage.setItem("fpo_officer_user", JSON.stringify(data));
+        showToast(`ยินดีต้อนรับ ${data.name}`);
+      } finally {
+        setLoginLoading(false);
+      }
     }
-  } else {
-    showToast(data.error || "ดำเนินการไม่สำเร็จ");
-  }
-}
 
-function openLicenseReviewModal(operatorId, companyName, licenseNo, dueDate, daysLeft) {
-  const urgencyBadge = daysLeft <= 60
-    ? `<span class="badge badge-amber" style="font-size:12.5px;">⚠️ ใกล้ครบกำหนดทบทวน (อีก ${daysLeft} วัน)</span>`
-    : `<span class="badge badge-teal" style="font-size:12.5px;">📅 รอบทบทวนปกติ (อีก ${daysLeft} วัน)</span>`;
+    async function handleLogout() {
+      if (token) {
+        await fetch("/api/officer/logout", { method: "POST", headers: headers() }).catch(() => {});
+      }
+      setToken("");
+      setUser(null);
+      setDossier(null);
+      setDashData(null);
+      sessionStorage.removeItem("fpo_officer_token");
+      sessionStorage.removeItem("fpo_officer_user");
+      showToast("ออกจากระบบเจ้าหน้าที่ สศค. แล้ว");
+    }
 
-  openModal("🔔 แจ้งเตือนมาตรการทบทวนใบอนุญาตประจำปี", `
-    <div style="font-size:14px; line-height:1.6;">
-      <div style="padding:12px 14px; background:#FFFBEB; border:1px solid #FDE68A; border-radius:10px; margin-bottom:14px;">
-        <div style="font-weight:700; font-size:16px; color:#92400E;">${esc(companyName)}</div>
-        <div style="font-size:13px; color:#78350F; margin-top:4px;">
-          เลขที่ใบอนุญาต: <b>${esc(licenseNo)}</b> · กำหนดครบรอบทบทวนประจำปี: <b>${esc(dueDate)}</b>
+    async function openDossier(operatorId, preserveCaseId = null) {
+      const res = await fetch(`/api/officer/companies/${operatorId}`, { headers: headers() });
+      if (res.status === 401) {
+        setToken("");
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "โหลดแฟ้มหลักฐานไม่สำเร็จ");
+        return;
+      }
+      setDossier(data);
+      const chosen = (preserveCaseId && data.complaints.find(c => c.id === preserveCaseId)) || data.complaints[0] || null;
+      setSelectedCaseId(chosen ? chosen.id : null);
+      if (chosen) {
+        setEditGrade(chosen.evidence_grade || "C");
+        setEditStep(chosen.step || 1);
+        setEditAdvice(chosen.officer_advice || "");
+      }
+    }
+
+    function selectCase(c) {
+      setSelectedCaseId(c.id);
+      setEditGrade(c.evidence_grade || "C");
+      setEditStep(c.step || 1);
+      setEditAdvice(c.officer_advice || "");
+    }
+
+    async function saveCaseUpdate(complaintId) {
+      const res = await fetch(`/api/officer/complaints/${complaintId}/update`, {
+        method: "POST",
+        headers: headers({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          evidence_grade: editGrade,
+          step: Number(editStep),
+          officer_advice: editAdvice.trim(),
+          verified_by_officer: true,
+        }),
+      });
+      if (res.ok) {
+        showToast("บันทึกเกรดหลักฐานและคำนวณคะแนนความเสี่ยงใหม่แล้ว");
+        openDossier(dossier.operator.id, complaintId);
+      } else {
+        showToast("บันทึกการพิจารณาไม่สำเร็จ");
+      }
+    }
+
+    async function triggerAction(operatorId, actionType) {
+      const res = await fetch(`/api/officer/companies/${operatorId}/action`, {
+        method: "POST",
+        headers: headers({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ action_type: actionType }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showToast(`บันทึกการดำเนินการสำเร็จ: ${data.note}`);
+        if (dossier && dossier.operator.id === operatorId) {
+          openDossier(operatorId, selectedCaseId);
+        } else {
+          loadDashboard();
+        }
+      } else {
+        showToast(data.error || "ดำเนินการไม่สำเร็จ");
+      }
+    }
+
+    const sortedProvs = [...(provinces || [])].sort((a, b) => a.name.localeCompare(b.name, "th"));
+
+    // ==================== 1. OFFICER LOGIN GATE ====================
+    if (!token || !user) {
+      return html`
+        <div className="max-w-4xl mx-auto my-6">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden grid md:grid-cols-2">
+            <div className="bg-gradient-to-br from-brand-700 via-brand-600 to-brand-500 p-8 text-white flex flex-col justify-between">
+              <div>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-semibold mb-4">
+                  <${Icon} name="shield" className="w-3.5 h-3.5" />
+                  ระบบกำกับดูแลภายใน สศค.
+                </div>
+                <h2 className="text-2xl font-bold tracking-tight">Regulator Dashboard</h2>
+                <p className="text-sm text-blue-100 mt-2 leading-relaxed">
+                  ศูนย์เฝ้าระวังความเสี่ยงผู้ประกอบธุรกิจสินเชื่อพิโกไฟแนนซ์ 1,200+ รายทั่วประเทศ พร้อมระบบคัดกรองเคสใหม่ แจ้งเตือนทบทวนใบอนุญาตประจำปี และแฟ้มหลักฐานรวม
+                </p>
+              </div>
+              <div className="mt-6 rounded-xl overflow-hidden border border-white/20 shadow-lg bg-white">
+                <img src="/feature-dashboard.jpg" alt="Regulator Early-Warning Analytics" className="w-full h-44 object-cover" />
+              </div>
+            </div>
+
+            <div className="p-8 flex flex-col justify-center">
+              <div className="mb-6">
+                <h3 className="text-xl font-bold text-slate-900">เข้าสู่ระบบเจ้าหน้าที่ สศค.</h3>
+                <p className="text-sm text-slate-500 mt-1">กรุณายืนยันตัวตนเจ้าหน้าที่เพื่อเข้าถึงข้อมูลความเสี่ยงและหลักฐาน</p>
+              </div>
+
+              <form id="officer-login-form" onSubmit=${handleLogin} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">ชื่อผู้ใช้งาน (Username)</label>
+                  <input
+                    id="off-login-user"
+                    type="text"
+                    required
+                    value=${loginUser}
+                    onInput=${e => setLoginUser(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+                    placeholder="กรอกชื่อผู้ใช้งานเจ้าหน้าที่"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">รหัสผ่าน (Password)</label>
+                  <input
+                    id="off-login-pass"
+                    type="password"
+                    required
+                    value=${loginPass}
+                    onInput=${e => setLoginPass(e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
+                    placeholder="กรอกรหัสผ่าน"
+                  />
+                </div>
+
+                ${loginErr ? html`
+                  <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm font-medium">
+                    ${loginErr}
+                  </div>
+                ` : null}
+
+                <button
+                  type="submit"
+                  disabled=${loginLoading}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold py-2.5 px-4 text-sm shadow-sm transition disabled:opacity-60"
+                >
+                  <${Icon} name="lock" className="w-4 h-4" />
+                  ${loginLoading ? "กำลังเข้าสู่ระบบ..." : "เข้าสู่ระบบ Regulator Dashboard"}
+                </button>
+              </form>
+
+              <div className="mt-5 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
+                <div className="font-semibold text-slate-800">บัญชีสำหรับทดสอบระบบต้นแบบ (Demo)</div>
+                <div>เจ้าหน้าที่: <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-semibold text-brand-700">officer</code> / รหัสผ่าน <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-semibold text-brand-700">fpo1359</code></div>
+                <div>ผู้บริหาร: <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-semibold text-brand-700">admin</code> / รหัสผ่าน <code className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-semibold text-brand-700">1359</code></div>
+              </div>
+            </div>
+          </div>
         </div>
-        <div style="margin-top:6px;">${urgencyBadge}</div>
-      </div>
+      `;
+    }
 
-      <div style="font-weight:700; color:var(--brand); margin-bottom:6px;">รายการตรวจสอบตามมาตรการทบทวนใบอนุญาตประจำปี สศค.</div>
-      <ul style="margin:0 0 14px 18px; padding:0; font-size:13px; color:var(--slate-700);">
-        <li>ตรวจสอบทุนจดทะเบียนที่ชำระแล้วและการดำรงคุณสมบัติกรรมการ/ผู้ถือหุ้น</li>
-        <li>ตรวจสอบประวัติการส่งรายงาน e-Report และข้อมูลสินเชื่อประจำเดือนครบถ้วน</li>
-        <li>ตรวจสอบสถิติเรื่องร้องเรียนย้อนหลัง 12 เดือน และผลการแก้ไขข้อร้องเรียน</li>
-        <li>ตรวจสอบการปล่อยสินเชื่อให้อยู่ในเขตจังหวัดและเพดานดอกเบี้ยตามประกาศ กค.</li>
-      </ul>
+    // ==================== 2. COMPANY EVIDENCE DOSSIER VIEW ====================
+    if (dossier) {
+      const { operator: op, risk, complaints, actions } = dossier;
+      const selectedCase = complaints.find(c => c.id === selectedCaseId) || complaints[0] || null;
+      const stInfo = LICENSE_STATUS[op.license_status] || { text: op.license_status, cls: "bg-slate-100 text-slate-600 border-slate-200" };
+      const rStyle = RISK_STYLE[risk.risk_level] || RISK_STYLE.green;
 
-      <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
-        <button class="btn" onclick="closeModal()">ปิด</button>
-        <button class="btn btn-primary" onclick="closeModal(); triggerOfficerAction(${operatorId}, 'license_review_alert')">
-          📨 ส่งแจ้งเตือนมาตรการทบทวนใบอนุญาตทันที
-        </button>
+      return html`
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              onClick=${() => { setDossier(null); loadDashboard(); }}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 transition"
+            >
+              <${Icon} name="arrowLeft" className="w-4 h-4" />
+              กลับหน้าทะเบียนผู้ประกอบการ (Regulator Dashboard)
+            </button>
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-medium text-slate-600">
+              เกรดหลักฐาน: A สัญญา/สลิป · B บางส่วน · C ข้อกล่าวหา
+            </div>
+          </div>
+
+          <div className="grid lg:grid-cols-12 gap-5">
+            <!-- Left: Risk Score Breakdown -->
+            <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">${op.name}</h2>
+                <p className="text-xs text-slate-500 mt-0.5">จังหวัด${op.province_name} · ${op.license_type} (${op.license_no})</p>
+                <span className=${`inline-flex items-center mt-2 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${stInfo.cls}`}>${stInfo.text}</span>
+              </div>
+
+              <div className="flex items-center gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="w-14 h-14 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-md shrink-0" style=${{ backgroundColor: rStyle.hex }}>
+                  ${risk.total_score}
+                </div>
+                <div>
+                  <div className="text-lg font-bold" style=${{ color: rStyle.hex }}>
+                    สถานะ${risk.risk_label} · ${risk.total_score}/100
+                  </div>
+                  <div className="text-xs text-slate-500">คะแนนความเสี่ยงใช้ภายใน สศค.</div>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                ${Object.values(risk.breakdown).map(b => {
+                  const pct = Math.min(100, Math.round((b.score / b.max) * 100));
+                  return html`
+                    <div key=${b.label}>
+                      <div className="flex justify-between text-xs font-medium text-slate-700 mb-1">
+                        <span>${b.label}</span>
+                        <span className="font-semibold">${b.score}/${b.max}</span>
+                      </div>
+                      <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                        <div className="h-full rounded-full bg-brand-600" style=${{ width: `${pct}%` }}></div>
+                      </div>
+                    </div>
+                  `;
+                })}
+              </div>
+
+              ${risk.hard_triggers.length > 0 ? html`
+                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs space-y-1">
+                  <div className="font-bold flex items-center gap-1.5">
+                    <${Icon} name="alertTriangle" className="w-4 h-4 text-red-600" />
+                    Hard Trigger
+                  </div>
+                  ${risk.hard_triggers.map(t => html`<div key=${t}>• ${t}</div>`)}
+                </div>
+              ` : null}
+
+              <div className="border-t border-slate-200 pt-4">
+                <div className="text-xs font-bold text-slate-800 mb-2">ประวัติการดำเนินการ สศค.</div>
+                ${actions.length === 0
+                  ? html`<div className="text-xs text-slate-400">ยังไม่มีบันทึกการดำเนินการ</div>`
+                  : html`
+                    <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                      ${actions.slice(0, 6).map(a => html`
+                        <div key=${a.id} className="text-xs pb-2 border-b border-slate-100">
+                          <div className="text-slate-400">${a.created_at} · ${a.officer_name}</div>
+                          <div className="text-slate-700 mt-0.5">${a.note}</div>
+                        </div>
+                      `)}
+                    </div>
+                  `}
+              </div>
+            </div>
+
+            <!-- Center: Complaints List -->
+            <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-bold text-slate-900">คำร้องจากประชาชน (${complaints.length})</h3>
+              </div>
+              ${complaints.length === 0
+                ? html`<div className="text-center py-10 text-sm text-slate-400">ยังไม่มีคำร้องเรียนสำหรับบริษัทนี้</div>`
+                : html`
+                  <div className="space-y-2.5 max-h-[600px] overflow-y-auto pr-1">
+                    ${complaints.map(c => {
+                      const isSel = selectedCase && selectedCase.id === c.id;
+                      const isNew = c.step === 1 || !c.verified_by_officer;
+                      return html`
+                        <button
+                          key=${c.id}
+                          type="button"
+                          onClick=${() => selectCase(c)}
+                          className=${`w-full text-left p-3.5 rounded-xl border transition ${isSel ? "border-brand-600 bg-brand-50/60 ring-1 ring-brand-500" : "border-slate-200 bg-white hover:bg-slate-50"}`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-bold text-sm text-brand-700">${c.case_code}</span>
+                              ${isNew ? html`<span className="badge-new-alert">NEW</span>` : null}
+                            </div>
+                            <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-900 text-white">เกรด ${c.evidence_grade}</span>
+                          </div>
+                          <div className="text-xs font-medium text-slate-700 mt-1">${c.issue_label}</div>
+                          <div className="text-[11px] text-slate-400 mt-1">${c.created_at} · ขั้นที่ ${c.step}/5</div>
+                        </button>
+                      `;
+                    })}
+                  </div>
+                `}
+            </div>
+
+            <!-- Right: Evidence Viewer & Actions -->
+            <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+              ${selectedCase ? html`
+                <div>
+                  <div className="text-sm font-bold text-slate-900 mb-2">รายละเอียดและหลักฐาน · ${selectedCase.case_code}</div>
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1 leading-relaxed">
+                    <div><span className="font-semibold text-slate-900">ผู้ร้อง:</span> ${selectedCase.complainant_name || "-"} (${selectedCase.complainant_phone || "-"})</div>
+                    <div><span className="font-semibold text-slate-900">เลขบัตร ปชช.:</span> ${selectedCase.complainant_national_id || "-"}</div>
+                    <div><span className="font-semibold text-slate-900">ที่อยู่ตามทะเบียนบ้าน:</span> ${selectedCase.complainant_address || "-"}</div>
+                    ${selectedCase.complainant_work_address ? html`<div><span className="font-semibold text-slate-900">ที่อยู่ที่ทำงาน:</span> ${selectedCase.complainant_work_address}</div>` : null}
+                    ${selectedCase.circumstance ? html`<div><span className="font-semibold text-slate-900">พฤติการณ์ที่ควรทราบ:</span> ${selectedCase.circumstance}</div>` : null}
+                    ${selectedCase.prior_agencies ? html`<div><span className="font-semibold text-slate-900">หน่วยงานที่เคยร้องแล้ว:</span> ${selectedCase.prior_agencies} ${selectedCase.prior_stage ? `(${selectedCase.prior_stage})` : ""}</div>` : null}
+                    ${selectedCase.signoff_name ? html`<div><span className="font-semibold text-slate-900">ลงนามรับรอง:</span> ${selectedCase.signoff_name} (${selectedCase.signoff_timestamp || "-"})</div>` : null}
+                    <div className="pt-1 border-t border-slate-200 mt-1"><span className="font-semibold text-slate-900">รายละเอียด:</span> ${selectedCase.description || "-"}</div>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="text-xs font-bold text-slate-800">ไฟล์หลักฐานแนบ (${(selectedCase.files || []).length})</div>
+                  ${(selectedCase.files || []).length === 0
+                    ? html`<div className="text-xs text-slate-400">ไม่มีไฟล์แนบ</div>`
+                    : selectedCase.files.map(f => html`
+                      <div key=${f.id} className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-slate-800 truncate">${f.original_name}</div>
+                          <div className="text-[11px] text-slate-500">${f.checklist_item || "หลักฐาน"}</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick=${() => setPreviewFile(f)}
+                          className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold"
+                        >
+                          <${Icon} name="eye" className="w-3.5 h-3.5" />
+                          เปิดดู
+                        </button>
+                      </div>
+                    `)}
+                </div>
+
+                <div className="border-t border-slate-200 pt-4 space-y-3">
+                  <div className="text-xs font-bold text-slate-900">อัปเดตเกรดหลักฐานและสถานะเคส</div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] text-slate-500 mb-1">เกรดหลักฐาน</label>
+                      <select value=${editGrade} onChange=${e => setEditGrade(e.target.value)} className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white">
+                        <option value="A">เกรด A (สัญญา/สลิป)</option>
+                        <option value="B">เกรด B (บางส่วน)</option>
+                        <option value="C">เกรด C (ข้อกล่าวหา)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-500 mb-1">ขั้นสถานะ (1–5)</label>
+                      <select value=${editStep} onChange=${e => setEditStep(e.target.value)} className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white">
+                        ${(caseSteps || []).map(s => html`<option key=${s.step} value=${s.step}>${s.step}. ${s.label}</option>`)}
+                      </select>
+                    </div>
+                  </div>
+                  <textarea
+                    rows="2"
+                    value=${editAdvice}
+                    onInput=${e => setEditAdvice(e.target.value)}
+                    placeholder="ข้อเสนอแนะถึงประชาชน..."
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  ></textarea>
+                  <button
+                    type="button"
+                    onClick=${() => saveCaseUpdate(selectedCase.id)}
+                    className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition"
+                  >
+                    <${Icon} name="checkCircle" className="w-4 h-4" />
+                    บันทึกการพิจารณาเคส (คำนวณคะแนนใหม่ทันที)
+                  </button>
+                </div>
+              ` : html`<div className="text-xs text-slate-400">เลือกคำร้องด้านซ้ายเพื่อดูหลักฐาน</div>`}
+
+              <div className="border-t border-slate-200 pt-4 space-y-2">
+                <a
+                  href=${`/api/officer/companies/${op.id}/bundle?token=${encodeURIComponent(token)}`}
+                  target="_blank"
+                  className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition"
+                >
+                  <${Icon} name="fileDown" className="w-4 h-4" />
+                  ดาวน์โหลดแฟ้มหลักฐานรวม (PDF)
+                </a>
+                <a
+                  href=${`/api/officer/companies/${op.id}/export-excel?token=${encodeURIComponent(token)}`}
+                  className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition"
+                >
+                  <${Icon} name="fileSpreadsheet" className="w-4 h-4" />
+                  ดาวน์โหลดข้อมูลรายบริษัท (Excel .xlsx)
+                </a>
+                <button type="button" onClick=${() => triggerAction(op.id, "request_docs")} className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">
+                  <${Icon} name="mail" className="w-4 h-4" /> ขอเอกสารจากบริษัท
+                </button>
+                <button type="button" onClick=${() => triggerAction(op.id, "record_no_show")} className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-lg border border-red-300 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold">
+                  <${Icon} name="alertTriangle" className="w-4 h-4" /> บันทึกไม่มาชี้แจง (ปัจจุบัน ${op.no_show_count} ครั้ง)
+                </button>
+                <button type="button" onClick=${() => triggerAction(op.id, "forward_legal")} className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">
+                  <${Icon} name="scale" className="w-4 h-4" /> ส่งต่อตำรวจ / อัยการ
+                </button>
+                <button type="button" onClick=${() => triggerAction(op.id, "record_measure")} className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">
+                  <${Icon} name="clipboardList" className="w-4 h-4" /> บันทึกมาตรการกำกับดูแล
+                </button>
+              </div>
+            </div>
+          </div>
+
+          ${previewFile ? html`
+            <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" onClick=${() => setPreviewFile(null)}>
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full overflow-hidden" onClick=${e => e.stopPropagation()}>
+                <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
+                  <div className="font-bold text-sm text-slate-900 truncate">One-Click Evidence Viewer · ${previewFile.original_name}</div>
+                  <button onClick=${() => setPreviewFile(null)} className="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+                    <${Icon} name="x" className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="p-5 text-center max-h-[75vh] overflow-auto">
+                  ${(previewFile.mime_type || "").startsWith("image/") || /\.(png|jpe?g|gif|webp|svg)$/i.test(previewFile.url)
+                    ? html`<img src=${previewFile.url} alt=${previewFile.original_name} className="max-w-full mx-auto rounded-lg border border-slate-200" />`
+                    : (previewFile.mime_type || "").startsWith("audio/") || /\.(mp3|wav|m4a|ogg)$/i.test(previewFile.url)
+                      ? html`<audio controls src=${previewFile.url} className="w-full" />`
+                      : (previewFile.mime_type === "application/pdf" || /\.pdf$/i.test(previewFile.url))
+                        ? html`<iframe src=${previewFile.url} className="w-full h-96 rounded-lg border border-slate-200" />`
+                        : html`<div className="py-10 text-sm text-slate-500">ไม่สามารถแสดงตัวอย่างไฟล์ประเภทนี้ได้โดยตรง</div>`}
+                  <div className="mt-4 flex justify-end gap-2">
+                    <a href=${previewFile.url} target="_blank" download className="px-4 py-2 rounded-lg bg-brand-600 text-white text-xs font-semibold">ดาวน์โหลดไฟล์ต้นฉบับ</a>
+                    <button onClick=${() => setPreviewFile(null)} className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700">ปิด</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ` : null}
+        </div>
+      `;
+    }
+
+    // ==================== 3. REGULATOR DASHBOARD LIST VIEW ====================
+    const summary = dashData?.summary || { red: 0, yellow: 0, green: 0, total_complaints: 0, new_alert_companies: 0, review_due_soon_count: 0 };
+    const redHeadline = dashData?.red_headline || [];
+    const operators = dashData?.operators || [];
+    const unassigned = dashData?.unassigned_complaints || [];
+
+    return html`
+      <div className="space-y-5">
+        <!-- Header Bar -->
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <img src="/feature-dashboard.jpg" alt="Regulator Dashboard" className="hidden sm:block w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0" />
+            <div>
+              <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                <${Icon} name="shield" className="w-5 h-5 text-brand-600" />
+                หน้าเจ้าหน้าที่ สศค. (Regulator Dashboard)
+              </h1>
+              <p className="text-xs text-slate-500 mt-0.5">
+                เฝ้าระวังผู้ประกอบการ 1,200+ รายทั่วประเทศ · สีสถานะใช้ภายใน สศค. เท่านั้น (คะแนน 0–100 ถ่วงความรุนแรง + Hard Trigger)
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span id="officer-new-cases-badge" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-50 border border-red-200 text-red-700 text-xs font-bold">
+              <${Icon} name="bellRing" className="w-3.5 h-3.5" />
+              เคสใหม่รอคัดกรอง: ${summary.new_alert_companies || 0} บริษัท
+            </span>
+            <span id="officer-review-due-badge" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+              <${Icon} name="calendarClock" className="w-3.5 h-3.5" />
+              ใกล้ทบทวนใบอนุญาต: ${summary.review_due_soon_count || 0} บริษัท
+            </span>
+            <span id="kpi-complaints-badge" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold">
+              ${summary.total_complaints} เคสในระบบ
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-xs font-semibold">
+              <${Icon} name="userCheck" className="w-3.5 h-3.5" />
+              ${user.name}
+            </span>
+            <button onClick=${loadDashboard} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+              <${Icon} name="refreshCw" className="w-3.5 h-3.5" /> รีเฟรช
+            </button>
+            <button onClick=${handleLogout} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold">
+              <${Icon} name="logOut" className="w-3.5 h-3.5" /> ออกจากระบบ
+            </button>
+          </div>
+        </div>
+
+        <!-- Critical Red Headline Banner -->
+        <div className="rounded-2xl bg-gradient-to-r from-red-700 via-red-600 to-rose-600 p-5 text-white shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="font-bold text-base flex items-center gap-2">
+              <${Icon} name="alertOctagon" className="w-5 h-5" />
+              แดง · วิกฤตต้องดำเนินการทันที (Critical Red Headline Banner)
+            </div>
+            <span className="px-3 py-1 rounded-full bg-white/20 text-xs font-semibold">
+              พบ ${summary.red} ราย (แสดง 3 รายวิกฤตบนสุด)
+            </span>
+          </div>
+          <div className="grid md:grid-cols-3 gap-3">
+            ${redHeadline.length === 0
+              ? html`<div className="col-span-3 text-sm opacity-90">ขณะนี้ไม่มีผู้ประกอบการสถานะไฟแดง</div>`
+              : redHeadline.slice(0, 3).map(op => html`
+                <div
+                  key=${op.id}
+                  onClick=${() => openDossier(op.id)}
+                  className="bg-white text-slate-900 rounded-xl p-4 cursor-pointer hover:-translate-y-0.5 transition shadow-sm"
+                >
+                  <div className="flex items-center gap-2 flex-wrap mb-1">
+                    <span className="w-3 h-3 rounded-full bg-red-600 shrink-0"></span>
+                    <span className="font-bold text-sm">${op.name}</span>
+                    ${op.has_new_case ? html`<span className="badge-new-alert" title=${`มีเคสร้องเรียนใหม่รอคัดกรอง ${op.new_case_count} เคส`}>NEW</span>` : null}
+                  </div>
+                  <div className="text-xs text-slate-600">
+                    คะแนน <b>${op.total_score}</b> · เคสที่ยืนยัน <b>${op.verified_count}</b> · จังหวัด${op.province_name}
+                  </div>
+                  <div className="text-xs text-red-700 font-semibold mt-1.5 flex items-center gap-1">
+                    <${Icon} name="alertTriangle" className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">${op.hard_triggers.length ? op.hard_triggers[0] : `ประเด็นหลัก: ${op.top_issue}`}</span>
+                  </div>
+                </div>
+              `)}
+          </div>
+        </div>
+
+        <!-- 3-Color KPI Strip (NO White Status) -->
+        <div className="grid sm:grid-cols-3 gap-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex items-center justify-between">
+            <div>
+              <div className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-red-600"></span>
+                แดง (≥ 60 / Hard Trigger)
+              </div>
+              <div id="kpi-red" className="text-3xl font-bold text-red-600 mt-1">${summary.red}</div>
+            </div>
+            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200">ตรวจสอบด่วน</span>
+          </div>
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex items-center justify-between">
+            <div>
+              <div className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                เหลือง (30–59)
+              </div>
+              <div id="kpi-yellow" className="text-3xl font-bold text-amber-600 mt-1">${summary.yellow}</div>
+            </div>
+            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">ขอเอกสารเพิ่ม</span>
+          </div>
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex items-center justify-between">
+            <div>
+              <div className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                เขียว (< 30)
+              </div>
+              <div id="kpi-green" className="text-3xl font-bold text-emerald-600 mt-1">${summary.green}</div>
+            </div>
+            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">เฝ้าระวังปกติ</span>
+          </div>
+        </div>
+
+        <!-- Filters & Operator Registry Table -->
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div className="grid md:grid-cols-4 gap-3 mb-4">
+            <div className="relative">
+              <input
+                id="off-search"
+                value=${q}
+                onInput=${e => setQ(e.target.value)}
+                placeholder="ค้นหาชื่อบริษัท / จังหวัด / เลขที่ใบอนุญาต..."
+                className="w-full rounded-lg border border-slate-300 pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+              <span className="absolute left-3 top-2.5 text-slate-400"><${Icon} name="search" className="w-4 h-4" /></span>
+            </div>
+            <select id="off-province" value=${provinceId} onChange=${e => setProvinceId(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="all">ทุกจังหวัด (77 จังหวัด)</option>
+              ${sortedProvs.map(p => html`<option key=${p.id} value=${p.id}>${p.name}</option>`)}
+            </select>
+            <select id="off-risk" value=${riskLevel} onChange=${e => setRiskLevel(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="all">ทุกสถานะไฟ</option>
+              <option value="red">แดง (วิกฤต)</option>
+              <option value="yellow">เหลือง (เฝ้าระวัง)</option>
+              <option value="green">เขียว (ปกติ)</option>
+            </select>
+            <select id="off-issue" value=${issueType} onChange=${e => setIssueType(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="all">ทุกประเด็นร้องเรียน</option>
+              ${(issues || []).map(i => html`<option key=${i.id} value=${i.id}>${i.label}</option>`)}
+            </select>
+          </div>
+
+          <div className="overflow-x-auto rounded-xl border border-slate-200">
+            <table className="w-full text-left border-collapse text-sm">
+              <thead className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                <tr>
+                  <th className="py-3 px-4">ผู้ประกอบการ</th>
+                  <th className="py-3 px-3">จังหวัด</th>
+                  <th className="py-3 px-3">ประเภท</th>
+                  <th className="py-3 px-3">คะแนน (0–100)</th>
+                  <th className="py-3 px-3">เคส 90 วัน</th>
+                  <th className="py-3 px-3">สถานะ</th>
+                  <th className="py-3 px-3">ทบทวนใบอนุญาตประจำปี</th>
+                  <th className="py-3 px-4">หลักฐาน</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                ${loadingDash && !operators.length
+                  ? html`<tr><td colSpan="8" className="py-10 text-center text-slate-400">กำลังโหลดข้อมูล...</td></tr>`
+                  : operators.length === 0
+                    ? html`<tr><td colSpan="8" className="py-10 text-center text-slate-400">ไม่พบผู้ประกอบการตามเงื่อนไขที่กรอง</td></tr>`
+                    : operators.map(op => {
+                      const rs = RISK_STYLE[op.risk_level] || RISK_STYLE.green;
+                      return html`
+                        <tr key=${op.id} className="hover:bg-slate-50/80 transition">
+                          <td className="py-3 px-4">
+                            <div className="flex items-start gap-2.5">
+                              <span className=${`w-3 h-3 rounded-full mt-1 shrink-0 ${rs.dot}`}></span>
+                              <div>
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="font-semibold text-slate-900">${op.name}</span>
+                                  ${op.has_new_case ? html`<span className="badge-new-alert" title=${`มีเคสร้องเรียนใหม่รอคัดกรอง ${op.new_case_count} เคส`}>NEW</span>` : null}
+                                </div>
+                                <div className="text-xs text-slate-500">
+                                  ${op.license_no}
+                                  ${op.has_new_case ? html` · <span className="text-red-600 font-semibold">มีเคสใหม่ ${op.new_case_count} เคส</span>` : null}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-3 px-3 text-slate-700">${op.province_name}</td>
+                          <td className="py-3 px-3">
+                            <span className="px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 border border-brand-100 text-xs font-medium">${op.license_type}</span>
+                          </td>
+                          <td className="py-3 px-3">
+                            <div className="font-bold text-slate-900">${op.total_score}</div>
+                            ${op.hard_triggers.length ? html`<div className="text-[11px] text-red-600 font-semibold">Hard Trigger</div>` : null}
+                          </td>
+                          <td className="py-3 px-3 font-semibold text-slate-800">${op.case_count_90d}</td>
+                          <td className="py-3 px-3">
+                            <span className=${`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold border ${rs.badge}`}>${op.risk_label}</span>
+                          </td>
+                          <td className="py-3 px-3">
+                            <div className=${`text-[11px] mb-1 ${op.review_due_soon ? "text-amber-700 font-bold" : "text-slate-500"}`}>
+                              ครบกำหนด: ${op.annual_review_due_date || "-"}
+                            </div>
+                            <button
+                              type="button"
+                              onClick=${() => setReviewModal(op)}
+                              className=${`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition ${op.review_due_soon ? "bg-amber-50 border-amber-400 text-amber-800 hover:bg-amber-100" : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"}`}
+                            >
+                              <${Icon} name="bell" className="w-3.5 h-3.5" />
+                              ${op.review_due_soon ? `แจ้งเตือนทบทวน (อีก ${op.days_until_review} วัน)` : "แจ้งเตือนทบทวนใบอนุญาต"}
+                            </button>
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <button
+                                type="button"
+                                onClick=${() => openDossier(op.id)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold"
+                              >
+                                <${Icon} name="folderOpen" className="w-3.5 h-3.5" /> ดูหลักฐาน
+                              </button>
+                              <a
+                                href=${`/api/officer/companies/${op.id}/export-excel?token=${encodeURIComponent(token)}`}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-emerald-600 text-emerald-700 hover:bg-emerald-50 text-xs font-semibold"
+                              >
+                                <${Icon} name="fileSpreadsheet" className="w-3.5 h-3.5" /> Excel
+                              </a>
+                            </div>
+                          </td>
+                        </tr>
+                      `;
+                    })}
+              </tbody>
+            </table>
+          </div>
+
+          ${unassigned.length > 0 ? html`
+            <div className="mt-5 pt-4 border-t border-slate-200">
+              <h3 className="text-sm font-bold text-red-700 mb-2 flex items-center gap-1.5">
+                <${Icon} name="alertTriangle" className="w-4 h-4" />
+                คำร้องเรียนกรณีแอบอ้าง / ไม่พบในทะเบียนใบอนุญาต (${unassigned.length})
+              </h3>
+              <div className="space-y-2">
+                ${unassigned.map(c => html`
+                  <div key=${c.id} className="flex items-center justify-between gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-xs">
+                    <div><b>${c.case_code}</b> · ${c.operator_name_input} (จังหวัด${c.province_name}) · ประเด็น: ${c.issue_label}</div>
+                    <button onClick=${() => onOpenCase(c.case_code)} className="px-2.5 py-1 rounded-md bg-white border border-red-200 text-red-700 font-semibold">ดูเคส</button>
+                  </div>
+                `)}
+              </div>
+            </div>
+          ` : null}
+        </div>
+
+        <!-- Annual License Review Alert Modal -->
+        ${reviewModal ? html`
+          <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" onClick=${() => setReviewModal(null)}>
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden" onClick=${e => e.stopPropagation()}>
+              <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+                <h3 className="font-bold text-slate-900 flex items-center gap-2 text-base">
+                  <${Icon} name="calendarClock" className="w-5 h-5 text-amber-600" />
+                  แจ้งเตือนมาตรการทบทวนใบอนุญาตประจำปี
+                </h3>
+                <button onClick=${() => setReviewModal(null)} className="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+                  <${Icon} name="x" className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-5 space-y-4 text-sm">
+                <div className="p-4 rounded-xl bg-amber-50 border border-amber-200">
+                  <div className="font-bold text-base text-amber-900">${reviewModal.name}</div>
+                  <div className="text-xs text-amber-800 mt-1">
+                    เลขที่ใบอนุญาต: <b>${reviewModal.license_no}</b> · กำหนดครบรอบทบทวน: <b>${reviewModal.annual_review_due_date}</b>
+                  </div>
+                  <div className="mt-2">
+                    <span className=${`inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold border ${reviewModal.review_due_soon ? "bg-amber-100 border-amber-400 text-amber-900" : "bg-brand-50 border-brand-200 text-brand-700"}`}>
+                      ${reviewModal.review_due_soon ? `ใกล้ครบกำหนดทบทวน (อีก ${reviewModal.days_until_review} วัน)` : `รอบทบทวนปกติ (อีก ${reviewModal.days_until_review} วัน)`}
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="font-bold text-slate-900 text-xs mb-2">รายการตรวจสอบตามมาตรการทบทวนใบอนุญาตประจำปี สศค.</div>
+                  <ul className="space-y-1.5 text-xs text-slate-600 list-disc pl-5">
+                    <li>ตรวจสอบทุนจดทะเบียนที่ชำระแล้วและการดำรงคุณสมบัติกรรมการ/ผู้ถือหุ้น</li>
+                    <li>ตรวจสอบประวัติการส่งรายงาน e-Report และข้อมูลสินเชื่อประจำเดือนครบถ้วน</li>
+                    <li>ตรวจสอบสถิติเรื่องร้องเรียนย้อนหลัง 12 เดือน และผลการแก้ไขข้อร้องเรียน</li>
+                    <li>ตรวจสอบการปล่อยสินเชื่อให้อยู่ในเขตจังหวัดและเพดานดอกเบี้ยตามประกาศ กค.</li>
+                  </ul>
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button onClick=${() => setReviewModal(null)} className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700">ปิด</button>
+                  <button
+                    onClick=${() => { const id = reviewModal.id; setReviewModal(null); triggerAction(id, "license_review_alert"); }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold"
+                  >
+                    <${Icon} name="send" className="w-3.5 h-3.5" />
+                    ส่งแจ้งเตือนมาตรการทบทวนใบอนุญาตทันที
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ` : null}
       </div>
-    </div>
-  `);
-}
+    `;
+  };
+})();

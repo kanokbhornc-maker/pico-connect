@@ -318,12 +318,22 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
 
     def handle_create_complaint(self):
         body = self.read_json_body()
-        issue_type = (body.get("issue_type") or "").strip()
-        if issue_type not in db.ISSUE_CATALOG:
-            return self.send_json({"error": "กรุณาเลือกประเด็นที่ร้องเรียน"}, 400)
+        raw_issue_types = body.get("issue_types")
+        if isinstance(raw_issue_types, list) and len(raw_issue_types) > 0:
+            issue_types = [str(x).strip() for x in raw_issue_types if str(x).strip() in db.ISSUE_CATALOG]
+        else:
+            single = (body.get("issue_type") or "").strip()
+            issue_types = [single] if single in db.ISSUE_CATALOG else []
+
+        if not issue_types:
+            return self.send_json({"error": "กรุณาเลือกประเด็นที่ร้องเรียนอย่างน้อย 1 ประเด็น"}, 400)
+
+        # Primary issue_type = highest severity among selected issues
+        issue_type = max(issue_types, key=lambda k: db.ISSUE_CATALOG[k]["severity"])
+        issue_types_json = json.dumps(issue_types, ensure_ascii=False)
 
         issue_custom = (body.get("issue_custom") or "").strip()
-        if issue_type == "other" and not issue_custom:
+        if "other" in issue_types and not issue_custom:
             return self.send_json({"error": "กรุณาระบุหัวข้อเรื่องร้องเรียนเพิ่มเติม"}, 400)
 
         files = body.get("files") or []
@@ -333,6 +343,12 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
         thaid_verified = bool(body.get("thaid_verified"))
         kyc_provider = (body.get("kyc_provider") or ("thaid" if thaid_verified else "manual")).strip().lower()
         circumstance = (body.get("circumstance") or "").strip()
+        raw_prior = body.get("prior_agencies")
+        if isinstance(raw_prior, list):
+            prior_agencies = ", ".join(str(x).strip() for x in raw_prior if str(x).strip())
+        else:
+            prior_agencies = str(raw_prior or "").strip()
+        prior_stage = (body.get("prior_stage") or "").strip()
         pdpa_consent = 1 if body.get("pdpa_consent") else 0
         signoff_name = (body.get("signoff_name") or "").strip()
         signoff_timestamp = (body.get("signoff_timestamp") or db.now_thai_str()).strip()
@@ -383,7 +399,11 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
             initial_grade = "C"
 
         issue_info = db.ISSUE_CATALOG[issue_type]
-        display_issue = f"อื่นๆ: {issue_custom}" if issue_type == "other" and issue_custom else issue_info["label"]
+        selected_labels = [
+            (f"อื่นๆ: {issue_custom}" if k == "other" and issue_custom else db.ISSUE_CATALOG[k]["label"])
+            for k in issue_types
+        ]
+        display_issue = ", ".join(selected_labels)
         default_advice = (
             f"ระบบได้รับเรื่องร้องเรียนประเด็น '{display_issue}' เรียบร้อยแล้ว "
             f"เจ้าหน้าที่ สศค. จะตรวจสอบหลักฐานภายใน 3 วันทำการ · {issue_info['legal_note']}"
@@ -394,16 +414,18 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
         cur = conn.cursor()
         cur.execute("""
             INSERT INTO complaints (
-                case_code, operator_id, operator_name_input, province_name, issue_type, issue_custom, circumstance,
+                case_code, operator_id, operator_name_input, province_name, issue_type, issue_custom, issue_types_json,
+                circumstance, prior_agencies, prior_stage,
                 description, complainant_name, complainant_national_id, complainant_phone, complainant_address, complainant_work_address,
                 kyc_provider, thaid_verified, thaid_ref,
                 evidence_grade, verified_by_officer, step, officer_advice,
                 pdpa_consent, signoff_name, signoff_timestamp,
                 created_at, updated_at
-            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         """, (
             case_code, operator_id, operator_name_input or "ไม่ระบุผู้ประกอบการ / แอบอ้าง",
-            province_name, issue_type, issue_custom, circumstance, description,
+            province_name, issue_type, issue_custom, issue_types_json,
+            circumstance, prior_agencies, prior_stage, description,
             complainant_name or f"ผู้ร้องเรียนผ่าน {kyc_lbl}", complainant_national_id, complainant_phone,
             complainant_address or f"จ.{province_name}", complainant_work_address,
             kyc_provider, 1 if thaid_verified else 0, thaid_ref, initial_grade, 0, 1, default_advice,
@@ -485,7 +507,21 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
 
         data = dict(row)
         issue_info = db.ISSUE_CATALOG.get(data["issue_type"], {"label": data["issue_type"], "legal_note": ""})
-        data["issue_label"] = f"อื่นๆ: {data['issue_custom']}" if data["issue_type"] == "other" and data.get("issue_custom") else issue_info["label"]
+        parsed_types = []
+        if data.get("issue_types_json"):
+            try:
+                parsed_types = json.loads(data["issue_types_json"])
+            except Exception:
+                parsed_types = []
+        if not parsed_types:
+            parsed_types = [data["issue_type"]]
+        issue_labels = [
+            (f"อื่นๆ: {data['issue_custom']}" if k == "other" and data.get("issue_custom") else db.ISSUE_CATALOG.get(k, {}).get("label", k))
+            for k in parsed_types
+        ]
+        data["issue_types"] = parsed_types
+        data["issue_labels"] = issue_labels
+        data["issue_label"] = ", ".join(issue_labels)
         data["legal_note"] = issue_info.get("legal_note", "")
         data["files"] = [
             {**f, "url": f"/uploads/{f['stored_name']}"} for f in files
@@ -496,22 +532,55 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
     def handle_case_comment(self, case_code):
         body = self.read_json_body()
         msg = (body.get("message") or "").strip()
-        if not msg:
-            return self.send_json({"error": "กรุณากรอกข้อความเพิ่มเติม"}, 400)
+        files = body.get("files") or []
+        if not msg and not files:
+            return self.send_json({"error": "กรุณากรอกข้อความเพิ่มเติมหรือแนบไฟล์หลักฐาน"}, 400)
         conn = db.get_conn()
-        row = conn.execute("SELECT id, complainant_name FROM complaints WHERE UPPER(case_code) = UPPER(?)", (case_code,)).fetchone()
+        row = conn.execute("SELECT id, case_code, complainant_name FROM complaints WHERE UPPER(case_code) = UPPER(?)", (case_code,)).fetchone()
         if not row:
             conn.close()
             return self.send_json({"error": "ไม่พบเลขเคส"}, 404)
         now_str = db.now_thai_str()
+
+        saved_names = []
+        if files:
+            os.makedirs(UPLOADS_DIR, exist_ok=True)
+            for fobj in files[:5]:
+                orig_name = sanitize_filename(fobj.get("name") or "additional_evidence")
+                checklist_item = (fobj.get("checklist_item") or "หลักฐานเพิ่มเติมจากหน้าติดตามเคส").strip()
+                mime = (fobj.get("type") or "application/octet-stream").strip()
+                data_b64 = fobj.get("data_base64") or ""
+                if "," in data_b64:
+                    data_b64 = data_b64.split(",", 1)[1]
+                try:
+                    raw_bytes = base64.b64decode(data_b64) if data_b64 else b""
+                except Exception:
+                    raw_bytes = b""
+                if len(raw_bytes) > 8 * 1024 * 1024:
+                    continue
+                ext = os.path.splitext(orig_name)[1] or ".bin"
+                stored_name = f"{row['case_code']}_add_{uuid.uuid4().hex[:8]}{ext}"
+                with open(os.path.join(UPLOADS_DIR, stored_name), "wb") as fp:
+                    fp.write(raw_bytes)
+                conn.execute("""
+                    INSERT INTO evidence_files (complaint_id, checklist_item, original_name, stored_name, mime_type, file_size, uploaded_at)
+                    VALUES (?,?,?,?,?,?,?)
+                """, (row["id"], checklist_item, orig_name, stored_name, mime, len(raw_bytes), now_str))
+                saved_names.append(orig_name)
+
+        timeline_msg = msg
+        if saved_names:
+            att_text = f"แนบไฟล์เพิ่มเติม ({len(saved_names)} ไฟล์): " + ", ".join(saved_names)
+            timeline_msg = f"{msg} · {att_text}" if msg else att_text
+
         conn.execute("""
             INSERT INTO case_timeline (complaint_id, actor_type, actor_name, status_badge, message, created_at)
-            VALUES (?, 'citizen', ?, 'ข้อมูลเพิ่มเติม', ?, ?)
-        """, (row["id"], row["complainant_name"] or "ผู้ร้องเรียน", msg, now_str))
+            VALUES (?, 'citizen', ?, ?, ?, ?)
+        """, (row["id"], row["complainant_name"] or "ผู้ร้องเรียน", "แนบหลักฐานเพิ่มเติม" if saved_names and not msg else "ข้อมูลเพิ่มเติม", timeline_msg, now_str))
         conn.execute("UPDATE complaints SET updated_at = ? WHERE id = ?", (now_str, row["id"]))
         conn.commit()
         conn.close()
-        self.send_json({"ok": True, "created_at": now_str})
+        self.send_json({"ok": True, "created_at": now_str, "files_saved": len(saved_names)})
 
     def handle_case_rate(self, case_code):
         body = self.read_json_body()
