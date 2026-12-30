@@ -660,7 +660,7 @@
             <div>
               <div className="text-xs font-medium text-slate-500 flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
-                เขียว (< 30)
+                ${"เขียว (< 30)"}
               </div>
               <div id="kpi-green" className="text-3xl font-bold text-emerald-600 mt-1">${summary.green}</div>
             </div>
