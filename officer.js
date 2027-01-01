@@ -44,6 +44,9 @@
     const [editGrade, setEditGrade] = useState("A");
     const [editStep, setEditStep] = useState(1);
     const [editAdvice, setEditAdvice] = useState("");
+    const [replyOfficerName, setReplyOfficerName] = useState("");
+    const [replyMessage, setReplyMessage] = useState("");
+    const [replySaving, setReplySaving] = useState(false);
 
     // Modals
     const [reviewModal, setReviewModal] = useState(null);
@@ -162,6 +165,8 @@
         setEditStep(chosen.step || 1);
         setEditAdvice(chosen.officer_advice || "");
       }
+      setReplyOfficerName(prev => prev || (user && user.name) || "เจ้าหน้าที่ สศค.");
+      setReplyMessage("");
     }
 
     function selectCase(c) {
@@ -169,6 +174,35 @@
       setEditGrade(c.evidence_grade || "C");
       setEditStep(c.step || 1);
       setEditAdvice(c.officer_advice || "");
+      setReplyMessage("");
+    }
+
+    async function saveReplyLog(complaintId) {
+      if (!replyMessage.trim()) {
+        showToast("กรุณากรอกรายละเอียดที่ตอบกลับเคสร้องเรียน");
+        return;
+      }
+      setReplySaving(true);
+      try {
+        const res = await fetch(`/api/officer/complaints/${complaintId}/reply`, {
+          method: "POST",
+          headers: headers({ "Content-Type": "application/json" }),
+          body: JSON.stringify({
+            reply_officer_name: (replyOfficerName || (user && user.name) || "เจ้าหน้าที่ สศค.").trim(),
+            reply_message: replyMessage.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showToast(`บันทึก Log การตอบกลับแล้ว (${data.created_at})`);
+          setReplyMessage("");
+          openDossier(dossier.operator.id, complaintId);
+        } else {
+          showToast(data.error || "บันทึก Log ไม่สำเร็จ");
+        }
+      } finally {
+        setReplySaving(false);
+      }
     }
 
     async function saveCaseUpdate(complaintId) {
@@ -180,10 +214,13 @@
           step: Number(editStep),
           officer_advice: editAdvice.trim(),
           verified_by_officer: true,
+          reply_officer_name: (replyOfficerName || (user && user.name) || "เจ้าหน้าที่ สศค.").trim(),
+          reply_message: replyMessage.trim(),
         }),
       });
       if (res.ok) {
-        showToast("บันทึกเกรดหลักฐานและคำนวณคะแนนความเสี่ยงใหม่แล้ว");
+        setReplyMessage("");
+        showToast("บันทึกเกรดหลักฐาน Log การตอบกลับ และคำนวณคะแนนความเสี่ยงใหม่แล้ว");
         openDossier(dossier.operator.id, complaintId);
       } else {
         showToast("บันทึกการพิจารณาไม่สำเร็จ");
@@ -313,80 +350,82 @@
             </div>
           </div>
 
-          <div className="grid lg:grid-cols-12 gap-5">
-            <!-- Left: Risk Score Breakdown -->
-            <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">${op.name}</h2>
-                <p className="text-xs text-slate-500 mt-0.5">จังหวัด${op.province_name} · ${op.license_type} (${op.license_no})</p>
-                <span className=${`inline-flex items-center mt-2 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${stInfo.cls}`}>${stInfo.text}</span>
-              </div>
-
-              <div className="flex items-center gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
-                <div className="w-14 h-14 rounded-full flex items-center justify-center text-white font-bold text-lg shadow-md shrink-0" style=${{ backgroundColor: rStyle.hex }}>
+          <!-- TOP FULL-WIDTH: ภาพรวมธุรกิจ (Business Overview) -->
+          <div id="dossier-overview-top" className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+              <div className="flex items-start gap-4">
+                <div className="w-16 h-16 rounded-full flex items-center justify-center text-white font-extrabold text-xl shadow-md shrink-0" style=${{ backgroundColor: rStyle.hex }}>
                   ${risk.total_score}
                 </div>
                 <div>
-                  <div className="text-lg font-bold" style=${{ color: rStyle.hex }}>
-                    สถานะ${risk.risk_label} · ${risk.total_score}/100
+                  <div className="text-xs font-bold text-brand-700 mb-0.5">ภาพรวมธุรกิจ · ข้อมูลใช้ภายใน สศค.</div>
+                  <h2 className="text-xl font-extrabold text-navy-900">${op.name}</h2>
+                  <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-slate-600">
+                    <span>จังหวัด${op.province_name}</span>
+                    <span>·</span>
+                    <span>${op.license_type} (${op.license_no})</span>
+                    <span className=${`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${stInfo.cls}`}>${stInfo.text}</span>
+                    <span className="font-bold" style=${{ color: rStyle.hex }}>สถานะ${risk.risk_label} · ${risk.total_score}/100</span>
                   </div>
-                  <div className="text-xs text-slate-500">คะแนนความเสี่ยงใช้ภายใน สศค.</div>
                 </div>
               </div>
 
-              <div className="space-y-3">
-                ${Object.values(risk.breakdown).map(b => {
-                  const pct = Math.min(100, Math.round((b.score / b.max) * 100));
-                  return html`
-                    <div key=${b.label}>
-                      <div className="flex justify-between text-xs font-medium text-slate-700 mb-1">
-                        <span>${b.label}</span>
-                        <span className="font-semibold">${b.score}/${b.max}</span>
-                      </div>
-                      <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                        <div className="h-full rounded-full bg-brand-600" style=${{ width: `${pct}%` }}></div>
-                      </div>
-                    </div>
-                  `;
-                })}
-              </div>
-
               ${risk.hard_triggers.length > 0 ? html`
-                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs space-y-1">
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs max-w-md space-y-0.5">
                   <div className="font-bold flex items-center gap-1.5">
-                    <${Icon} name="alertTriangle" className="w-4 h-4 text-red-600" />
+                    <${Icon} name="alertTriangle" className="w-4 h-4 text-red-600 shrink-0" />
                     Hard Trigger
                   </div>
                   ${risk.hard_triggers.map(t => html`<div key=${t}>• ${t}</div>`)}
                 </div>
               ` : null}
-
-              <div className="border-t border-slate-200 pt-4">
-                <div className="text-xs font-bold text-slate-800 mb-2">ประวัติการดำเนินการ สศค.</div>
-                ${actions.length === 0
-                  ? html`<div className="text-xs text-slate-400">ยังไม่มีบันทึกการดำเนินการ</div>`
-                  : html`
-                    <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
-                      ${actions.slice(0, 6).map(a => html`
-                        <div key=${a.id} className="text-xs pb-2 border-b border-slate-100">
-                          <div className="text-slate-400">${a.created_at} · ${a.officer_name}</div>
-                          <div className="text-slate-700 mt-0.5">${a.note}</div>
-                        </div>
-                      `)}
-                    </div>
-                  `}
-              </div>
             </div>
 
-            <!-- Center: Complaints List -->
-            <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <!-- Breakdown 5 components horizontally across top -->
+            <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
+              ${Object.values(risk.breakdown).map(b => {
+                const pct = Math.min(100, Math.round((b.score / b.max) * 100));
+                return html`
+                  <div key=${b.label} className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <div className="flex justify-between text-xs font-medium text-slate-700 mb-1.5">
+                      <span className="truncate pr-1">${b.label}</span>
+                      <span className="font-bold shrink-0">${b.score}/${b.max}</span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                      <div className="h-full rounded-full bg-brand-600" style=${{ width: `${pct}%` }}></div>
+                    </div>
+                  </div>
+                `;
+              })}
+            </div>
+
+            ${actions.length > 0 ? html`
+              <div className="pt-3 border-t border-slate-100">
+                <div className="text-xs font-bold text-slate-700 mb-2">ประวัติการดำเนินการ สศค. ล่าสุด</div>
+                <div className="grid md:grid-cols-3 gap-2.5 max-h-36 overflow-y-auto pr-1">
+                  ${actions.slice(0, 6).map(a => html`
+                    <div key=${a.id} className="text-xs p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                      <div className="text-[11px] text-slate-400">${a.created_at} · ${a.officer_name}</div>
+                      <div className="text-slate-700 mt-0.5 leading-snug">${a.note}</div>
+                    </div>
+                  `)}
+                </div>
+              </div>
+            ` : null}
+          </div>
+
+          <!-- 3-COLUMN CASE MANAGEMENT: LEFT = TICKET LIST | CENTER = UPDATE & REPLY LOG | RIGHT = EVIDENCE & DOWNLOADS -->
+          <div className="grid lg:grid-cols-12 gap-5 items-start">
+            <!-- LEFT: เคสที่เกิดขึ้น (Ticket Number) -->
+            <div id="dossier-tickets-left" className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-bold text-slate-900">คำร้องจากประชาชน (${complaints.length})</h3>
+                <h3 className="text-sm font-bold text-navy-900">เคสที่เกิดขึ้น (${complaints.length})</h3>
+                <span className="text-[11px] text-slate-500">Ticket Number</span>
               </div>
               ${complaints.length === 0
-                ? html`<div className="text-center py-10 text-sm text-slate-400">ยังไม่มีคำร้องเรียนสำหรับบริษัทนี้</div>`
+                ? html`<div className="text-center py-10 text-xs text-slate-400">ยังไม่มีคำร้องเรียนสำหรับบริษัทนี้</div>`
                 : html`
-                  <div className="space-y-2.5 max-h-[600px] overflow-y-auto pr-1">
+                  <div className="space-y-2 max-h-[680px] overflow-y-auto pr-1">
                     ${complaints.map(c => {
                       const isSel = selectedCase && selectedCase.id === c.id;
                       const isNew = c.step === 1 || !c.verified_by_officer;
@@ -395,17 +434,17 @@
                           key=${c.id}
                           type="button"
                           onClick=${() => selectCase(c)}
-                          className=${`w-full text-left p-3.5 rounded-xl border transition ${isSel ? "border-brand-600 bg-brand-50/60 ring-1 ring-brand-500" : "border-slate-200 bg-white hover:bg-slate-50"}`}
+                          className=${`w-full text-left p-3 rounded-xl border transition ${isSel ? "border-brand-600 bg-brand-50/70 ring-1 ring-brand-500" : "border-slate-200 bg-white hover:bg-slate-50"}`}
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-bold text-sm text-brand-700">${c.case_code}</span>
-                              ${isNew ? html`<span className="badge-new-alert">NEW</span>` : null}
-                            </div>
-                            <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-900 text-white">เกรด ${c.evidence_grade}</span>
+                          <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                            <span className="font-bold text-sm text-brand-700">${c.case_code}</span>
+                            ${isNew ? html`<span className="badge-new-alert">NEW</span>` : null}
                           </div>
-                          <div className="text-xs font-medium text-slate-700 mt-1">${c.issue_label}</div>
-                          <div className="text-[11px] text-slate-400 mt-1">${c.created_at} · ขั้นที่ ${c.step}/5</div>
+                          <div className="text-xs font-medium text-slate-700 mt-1 line-clamp-2">${c.issue_label}</div>
+                          <div className="flex items-center justify-between mt-1.5">
+                            <span className="text-[11px] text-slate-400">ขั้น ${c.step}/5</span>
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-900 text-white">เกรด ${c.evidence_grade}</span>
+                          </div>
                         </button>
                       `;
                     })}
@@ -413,11 +452,129 @@
                 `}
             </div>
 
-            <!-- Right: Evidence Viewer & Actions -->
-            <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <!-- CENTER: อัปเดตเกรดหลักฐาน สถานะเคส + Log พนักงานตอบกลับ (Name + Date/Timestamp) -->
+            <div id="dossier-update-center" className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+              ${selectedCase ? html`
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                  <div>
+                    <h3 className="text-sm font-bold text-navy-900">อัปเดตเกรดหลักฐานและสถานะเคส</h3>
+                    <div className="text-xs text-slate-500">Ticket: <b className="text-brand-700">${selectedCase.case_code}</b></div>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-brand-50 text-brand-700 border border-brand-200">
+                    ขั้นที่ ${selectedCase.step}/5
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">เกรดหลักฐาน</label>
+                    <select value=${editGrade} onChange=${e => setEditGrade(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white">
+                      <option value="A">เกรด A (สัญญา/สลิป)</option>
+                      <option value="B">เกรด B (บางส่วน)</option>
+                      <option value="C">เกรด C (ข้อกล่าวหา)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">ขั้นสถานะ (1–5)</label>
+                    <select value=${editStep} onChange=${e => setEditStep(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white">
+                      ${(caseSteps || []).map(s => html`<option key=${s.step} value=${s.step}>${s.step}. ${s.label}</option>`)}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">ข้อเสนอแนะถึงประชาชน</label>
+                  <textarea
+                    rows="2"
+                    value=${editAdvice}
+                    onInput=${e => setEditAdvice(e.target.value)}
+                    placeholder="ข้อเสนอแนะถึงประชาชน..."
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  ></textarea>
+                </div>
+
+                <!-- NEW: Officer Reply Log Section (before Save button) -->
+                <div id="officer-reply-log-section" className="rounded-xl border-2 border-brand-200 bg-brand-50/50 p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-xs font-bold text-brand-900 flex items-center gap-1.5">
+                      <${Icon} name="clipboardList" className="w-4 h-4 text-brand-600" />
+                      Log พนักงานที่รับเรื่องและตอบกลับไปแล้ว
+                    </div>
+                    <span className="text-[11px] font-semibold text-brand-700">${(selectedCase.reply_logs || []).length} รายการ</span>
+                  </div>
+
+                  <!-- Existing Reply Logs (Name + Timestamp + Message) -->
+                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    ${(selectedCase.reply_logs || []).length === 0
+                      ? html`<div className="text-xs text-slate-500 bg-white rounded-lg p-3 border border-slate-200">ยังไม่มีประวัติการตอบกลับโดยเจ้าหน้าที่</div>`
+                      : selectedCase.reply_logs.map(log => html`
+                        <div key=${log.id} className="bg-white rounded-lg p-3 border border-brand-100 text-xs space-y-1">
+                          <div className="flex flex-wrap items-center justify-between gap-1">
+                            <span className="font-bold text-navy-900">${log.actor_name}</span>
+                            <span className="text-[11px] text-slate-500 font-medium">${log.created_at}</span>
+                          </div>
+                          <div className="text-[11px] text-brand-700 font-semibold">${log.status_badge}</div>
+                          <div className="text-slate-700 leading-relaxed">${log.message}</div>
+                        </div>
+                      `)}
+                  </div>
+
+                  <!-- Input to Add New Reply Log -->
+                  <div className="pt-2 border-t border-brand-200/70 space-y-2">
+                    <div className="grid sm:grid-cols-2 gap-2">
+                      <input
+                        id="reply-officer-name"
+                        type="text"
+                        value=${replyOfficerName}
+                        onInput=${e => setReplyOfficerName(e.target.value)}
+                        placeholder="ชื่อเจ้าหน้าที่ผู้รับเรื่อง/ตอบกลับ"
+                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                      />
+                      <div className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-600 flex items-center gap-1">
+                        <${Icon} name="clock" className="w-3.5 h-3.5 text-brand-600 shrink-0" />
+                        <span>บันทึกวันที่/เวลา (Timestamp) อัตโนมัติ</span>
+                      </div>
+                    </div>
+                    <textarea
+                      id="reply-message-input"
+                      rows="2"
+                      value=${replyMessage}
+                      onInput=${e => setReplyMessage(e.target.value)}
+                      placeholder="ระบุรายละเอียดว่าตอบกลับเคสร้องเรียนนี้ไปว่าอะไร..."
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    ></textarea>
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        id="reply-log-save-btn"
+                        disabled=${replySaving}
+                        onClick=${() => saveReplyLog(selectedCase.id)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold disabled:opacity-60"
+                      >
+                        <${Icon} name="send" className="w-3.5 h-3.5" />
+                        ${replySaving ? "กำลังบันทึก..." : "บันทึกการตอบกลับลง Log"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  id="save-case-consideration-btn"
+                  onClick=${() => saveCaseUpdate(selectedCase.id)}
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition"
+                >
+                  <${Icon} name="checkCircle" className="w-4 h-4" />
+                  บันทึกการพิจารณาเคส (คำนวณคะแนนใหม่ทันที)
+                </button>
+              ` : html`<div className="text-sm text-slate-400 text-center py-12">เลือก Ticket ด้านซ้ายเพื่อพิจารณาเคส</div>`}
+            </div>
+
+            <!-- RIGHT: รายละเอียดและหลักฐาน + ไฟล์แนบ + ปุ่มดาวน์โหลด PDF / Excel -->
+            <div id="dossier-evidence-right" className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
               ${selectedCase ? html`
                 <div>
-                  <div className="text-sm font-bold text-slate-900 mb-2">รายละเอียดและหลักฐาน · ${selectedCase.case_code}</div>
+                  <div className="text-sm font-bold text-navy-900 mb-2">รายละเอียดและหลักฐาน · ${selectedCase.case_code}</div>
                   <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1 leading-relaxed">
                     <div><span className="font-semibold text-slate-900">ผู้ร้อง:</span> ${selectedCase.complainant_name || "-"} (${selectedCase.complainant_phone || "-"})</div>
                     <div><span className="font-semibold text-slate-900">เลขบัตร ปชช.:</span> ${selectedCase.complainant_national_id || "-"}</div>
@@ -450,41 +607,6 @@
                         </button>
                       </div>
                     `)}
-                </div>
-
-                <div className="border-t border-slate-200 pt-4 space-y-3">
-                  <div className="text-xs font-bold text-slate-900">อัปเดตเกรดหลักฐานและสถานะเคส</div>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="block text-[11px] text-slate-500 mb-1">เกรดหลักฐาน</label>
-                      <select value=${editGrade} onChange=${e => setEditGrade(e.target.value)} className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white">
-                        <option value="A">เกรด A (สัญญา/สลิป)</option>
-                        <option value="B">เกรด B (บางส่วน)</option>
-                        <option value="C">เกรด C (ข้อกล่าวหา)</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] text-slate-500 mb-1">ขั้นสถานะ (1–5)</label>
-                      <select value=${editStep} onChange=${e => setEditStep(e.target.value)} className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white">
-                        ${(caseSteps || []).map(s => html`<option key=${s.step} value=${s.step}>${s.step}. ${s.label}</option>`)}
-                      </select>
-                    </div>
-                  </div>
-                  <textarea
-                    rows="2"
-                    value=${editAdvice}
-                    onInput=${e => setEditAdvice(e.target.value)}
-                    placeholder="ข้อเสนอแนะถึงประชาชน..."
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
-                  ></textarea>
-                  <button
-                    type="button"
-                    onClick=${() => saveCaseUpdate(selectedCase.id)}
-                    className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition"
-                  >
-                    <${Icon} name="checkCircle" className="w-4 h-4" />
-                    บันทึกการพิจารณาเคส (คำนวณคะแนนใหม่ทันที)
-                  </button>
                 </div>
               ` : html`<div className="text-xs text-slate-400">เลือกคำร้องด้านซ้ายเพื่อดูหลักฐาน</div>`}
 

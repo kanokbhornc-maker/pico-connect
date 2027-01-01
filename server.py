@@ -9,6 +9,7 @@ import uuid
 import zipfile
 import mimetypes
 import urllib.parse
+import difflib
 from xml.sax.saxutils import escape as xml_escape
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
@@ -108,6 +109,8 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
         # API routes
         if path == "/api/meta":
             return self.handle_meta()
+        if path == "/api/ai-screen":
+            return self.handle_ai_screen(qs)
         if path == "/api/public/operators":
             return self.handle_public_operators(qs)
         if path == "/api/public/cases":
@@ -182,6 +185,13 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
                 cid = path[len("/api/officer/complaints/"):-len("/update")].strip("/")
                 if cid.isdigit():
                     return self.handle_officer_update_complaint(int(cid))
+            if path.startswith("/api/officer/complaints/") and path.endswith("/reply"):
+                sess = self._require_officer({})
+                if not sess:
+                    return
+                cid = path[len("/api/officer/complaints/"):-len("/reply")].strip("/")
+                if cid.isdigit():
+                    return self.handle_officer_reply_complaint(int(cid), sess)
             if path.startswith("/api/officer/companies/") and path.endswith("/action"):
                 if not self._require_officer({}):
                     return
@@ -258,6 +268,97 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
             "case_steps": db.CASE_STEPS,
             "license_status_counts": status_map,
             "last_updated": db.now_thai_str(),
+        })
+
+    def handle_ai_screen(self, qs):
+        """AI-assisted screening of company/app names against the authorized Pico Finance registry."""
+        raw_q = (qs.get("q") or [""])[0].strip()
+        if not raw_q:
+            return self.send_json({"error": "กรุณากรอกชื่อบริษัทหรือชื่อแอปพลิเคชันปล่อยสินเชื่อ"}, 400)
+
+        def normalize(s):
+            s = (s or "").lower()
+            # Remove common Thai/English legal & app prefixes/suffixes for smart matching
+            tokens_rm = [
+                "บริษัท", "จำกัด (มหาชน)", "จำกัด", "บจก.", "บจก", "หจก.", "หจก",
+                "แอปพลิเคชัน", "แอปพลิเคชั่น", "แอปฯ", "แอป", "application", "app",
+                "co., ltd.", "co.,ltd.", "ltd.", "inc.", "(ระงับชั่วคราว)", "(เลิกกิจการ)"
+            ]
+            for t in tokens_rm:
+                s = s.replace(t, " ")
+            s = re.sub(r"[\s\.\,\-\(\)\/\'\"]+", "", s)
+            return s
+
+        q_norm = normalize(raw_q)
+        if len(q_norm) < 2:
+            q_norm = re.sub(r"\s+", "", raw_q.lower())
+
+        conn = db.get_conn()
+        ops = conn.execute("""
+            SELECT id, code, name, license_type, license_no, province_id, province_name,
+                   district, phone, license_status, status_note
+            FROM operators
+            ORDER BY CASE WHEN license_status='active' THEN 0 ELSE 1 END, id ASC
+        """).fetchall()
+        conn.close()
+
+        scored = []
+        for op in ops:
+            name_norm = normalize(op["name"])
+            lic_norm = re.sub(r"[\s\.\/\-]+", "", (op["license_no"] or "").lower())
+            q_compact = re.sub(r"[\s\.\/\-]+", "", raw_q.lower())
+
+            score = 0.0
+            reason = ""
+            if q_compact and lic_norm and q_compact == lic_norm:
+                score = 1.0
+                reason = "ตรงกับเลขที่ใบอนุญาตโดยตรง"
+            elif q_norm and name_norm and q_norm == name_norm:
+                score = 1.0
+                reason = "ชื่อตรงกับบัญชีรายชื่อพิโกไฟแนนซ์ที่ได้รับอนุญาต"
+            elif q_norm and name_norm and (q_norm in name_norm or (len(name_norm) >= 4 and name_norm in q_norm)):
+                ratio = min(len(q_norm), len(name_norm)) / max(len(q_norm), len(name_norm))
+                score = max(0.82, 0.72 + 0.28 * ratio)
+                reason = "ชื่อใกล้เคียงและพบในบัญชีรายชื่อพิโกไฟแนนซ์"
+            else:
+                seq = difflib.SequenceMatcher(None, q_norm, name_norm).ratio()
+                if seq >= 0.62:
+                    score = seq
+                    reason = "AI ตรวจพบชื่อใกล้เคียงกับผู้ประกอบการในทะเบียน"
+
+            if score >= 0.62:
+                scored.append({
+                    **dict(op),
+                    "match_score": round(score * 100),
+                    "match_reason": reason,
+                })
+
+        scored.sort(key=lambda x: (0 if x["license_status"] == "active" else 1, -x["match_score"]))
+        top_matches = scored[:5]
+
+        if top_matches:
+            best = top_matches[0]
+            status_txt = "เปิดดำเนินการ (ได้รับอนุญาต)" if best["license_status"] == "active" else (
+                "ถูกสั่งพัก/ระงับชั่วคราว" if best["license_status"] == "suspended" else (
+                    "ถูกเพิกถอนใบอนุญาต" if best["license_status"] == "revoked" else "เลิกกิจการแล้ว"
+                )
+            )
+            return self.send_json({
+                "matched": True,
+                "query": raw_q,
+                "confidence": best["match_score"],
+                "matches": top_matches,
+                "top_match": best,
+                "ai_summary": f"ระบบ AI คัดกรองพบชื่อตรงกับบัญชีรายชื่อสินเชื่อพิโกไฟแนนซ์ (สินเชื่อรายย่อยระดับจังหวัดภายใต้การกำกับ): {best['name']} ({best['license_no']} · {status_txt})",
+            })
+
+        return self.send_json({
+            "matched": False,
+            "query": raw_q,
+            "confidence": 0,
+            "matches": [],
+            "top_match": None,
+            "ai_summary": f"ไม่พบชื่อ \"{raw_q}\" ในบัญชีรายชื่อผู้ประกอบธุรกิจสินเชื่อพิโกไฟแนนซ์ (สินเชื่อรายย่อยระดับจังหวัดภายใต้การกำกับ) ที่ได้รับอนุญาตจากกระทรวงการคลัง กรุณาโทรสายด่วน 1359 เพื่อตรวจสอบและขอความช่วยเหลือ",
         })
 
     def handle_public_operators(self, qs):
@@ -882,6 +983,12 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
             cdict = dict(c)
             cdict["issue_label"] = db.ISSUE_CATALOG.get(c["issue_type"], {}).get("label", c["issue_type"])
             cdict["files"] = [{**f, "url": f"/uploads/{f['stored_name']}"} for f in files]
+            logs = [dict(t) for t in conn.execute(
+                "SELECT id, actor_type, actor_name, status_badge, message, created_at FROM case_timeline WHERE complaint_id = ? ORDER BY id DESC",
+                (c["id"],)
+            ).fetchall()]
+            cdict["timeline"] = logs
+            cdict["reply_logs"] = [t for t in logs if t["actor_type"] == "officer"]
             comp_list.append(cdict)
 
         actions = [dict(a) for a in conn.execute(
@@ -906,6 +1013,10 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
             conn.close()
             return self.send_json({"error": "ไม่พบคำร้อง"}, 404)
 
+        sess = self._get_officer_session({}) or {}
+        officer_name = (body.get("reply_officer_name") or sess.get("name") or "เจ้าหน้าที่ สศค.").strip()
+        reply_message = (body.get("reply_message") or "").strip()
+
         grade = (body.get("evidence_grade") or row["evidence_grade"]).upper()
         if grade not in ("A", "B", "C"):
             grade = row["evidence_grade"]
@@ -921,13 +1032,41 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
             SET evidence_grade = ?, step = ?, officer_advice = ?, verified_by_officer = ?, updated_at = ?
             WHERE id = ?
         """, (grade, step, advice, verified, now_str, complaint_id))
-        conn.execute("""
-            INSERT INTO case_timeline (complaint_id, actor_type, actor_name, status_badge, message, created_at)
-            VALUES (?, 'officer', 'เจ้าหน้าที่ สศค.', ?, ?, ?)
-        """, (complaint_id, step_lbl, f"อัปเดตสถานะเป็น '{step_lbl}' (เกรดหลักฐาน {grade})" + (f" · {advice}" if advice else ""), now_str))
+        if reply_message:
+            conn.execute("""
+                INSERT INTO case_timeline (complaint_id, actor_type, actor_name, status_badge, message, created_at)
+                VALUES (?, 'officer', ?, ?, ?, ?)
+            """, (complaint_id, officer_name, f"ตอบกลับเคส · {step_lbl}", reply_message, now_str))
+        else:
+            conn.execute("""
+                INSERT INTO case_timeline (complaint_id, actor_type, actor_name, status_badge, message, created_at)
+                VALUES (?, 'officer', ?, ?, ?, ?)
+            """, (complaint_id, officer_name, step_lbl, f"อัปเดตสถานะเป็น '{step_lbl}' (เกรดหลักฐาน {grade})" + (f" · {advice}" if advice else ""), now_str))
         conn.commit()
         conn.close()
-        self.send_json({"ok": True, "id": complaint_id, "evidence_grade": grade, "step": step})
+        self.send_json({"ok": True, "id": complaint_id, "evidence_grade": grade, "step": step, "updated_at": now_str})
+
+    def handle_officer_reply_complaint(self, complaint_id, sess):
+        body = self.read_json_body()
+        reply_message = (body.get("reply_message") or "").strip()
+        if not reply_message:
+            return self.send_json({"error": "กรุณากรอกรายละเอียดการตอบกลับเคสร้องเรียน"}, 400)
+        officer_name = (body.get("reply_officer_name") or sess.get("name") or "เจ้าหน้าที่ สศค.").strip()
+
+        conn = db.get_conn()
+        row = conn.execute("SELECT id, step FROM complaints WHERE id = ?", (complaint_id,)).fetchone()
+        if not row:
+            conn.close()
+            return self.send_json({"error": "ไม่พบคำร้อง"}, 404)
+        now_str = db.now_thai_str()
+        conn.execute("""
+            INSERT INTO case_timeline (complaint_id, actor_type, actor_name, status_badge, message, created_at)
+            VALUES (?, 'officer', ?, 'ตอบกลับผู้ร้องเรียนแล้ว', ?, ?)
+        """, (complaint_id, officer_name, reply_message, now_str))
+        conn.execute("UPDATE complaints SET updated_at = ?, verified_by_officer = 1 WHERE id = ?", (now_str, complaint_id))
+        conn.commit()
+        conn.close()
+        self.send_json({"ok": True, "id": complaint_id, "officer_name": officer_name, "created_at": now_str})
 
     def handle_officer_company_action(self, operator_id):
         body = self.read_json_body()

@@ -189,6 +189,17 @@
       icon: "landmark",
       accent: "bg-emerald-50 border-emerald-200 text-emerald-900 hover:bg-emerald-100",
     },
+    ocpb: {
+      name: "สำนักงานคณะกรรมการคุ้มครองผู้บริโภค (สคบ. / OCPB)",
+      scope: "ร้องเรียนด้านสัญญาเงินกู้ที่ไม่เป็นธรรม ค่าธรรมเนียมแฝง การโฆษณาชวนเชื่อเกินจริง หรือการไม่ส่งมอบคู่ฉบับสัญญา/ใบเสร็จรับเงิน",
+      hotline: "สายด่วน สคบ. 1166",
+      website: "https://complaint.ocpb.go.th",
+      websiteLabel: "ระบบรับเรื่องร้องทุกข์ผู้บริโภค สคบ. (complaint.ocpb.go.th)",
+      address: "120 หมู่ 3 ชั้น 5 อาคารรัฐประศาสนภักดี (อาคาร B) ศูนย์ราชการเฉลิมพระเกียรติฯ ถ.แจ้งวัฒนะ แขวงทุ่งสองห้อง เขตหลักสี่ กรุงเทพฯ 10210",
+      mapQuery: "สำนักงานคณะกรรมการคุ้มครองผู้บริโภค ศูนย์ราชการ แจ้งวัฒนะ อาคาร B",
+      icon: "clipboardList",
+      accent: "bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100",
+    },
     pdpc: {
       name: "สำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคล (สคส. / PDPC)",
       scope: "ร้องเรียนกรณีละเมิดข้อมูลส่วนบุคคล (PDPA) เช่น การนำข้อมูลบัตรประชาชน เบอร์โทร หรือรายชื่อผู้ติดต่อลูกหนี้ไปเปิดเผย ประจาน หรือใช้โดยไม่ได้รับความยินยอม",
@@ -332,8 +343,48 @@
     `;
   }
 
-  // ==================== LANDING PAGE (OFFICIAL MOF / FPO CIVIC EDITORIAL — NO MASCOT) ====================
-  function LandingPage({ onNavigate }) {
+  // ==================== LANDING PAGE (OFFICIAL MOF / FPO + AI SCREENING SEARCH BAR) ====================
+  function LandingPage({ onNavigate, onOpenComplaint, showToast }) {
+    const [aiQuery, setAiQuery] = useState("");
+    const [aiLoading, setAiLoading] = useState(false);
+    const [aiNotFoundModal, setAiNotFoundModal] = useState(null);
+
+    async function handleAiScreen(e) {
+      if (e) e.preventDefault();
+      const q = aiQuery.trim();
+      if (!q) {
+        if (showToast) showToast("กรุณากรอกชื่อบริษัทหรือชื่อแอปพลิเคชันปล่อยสินเชื่อ");
+        return;
+      }
+      setAiLoading(true);
+      try {
+        const res = await fetch(`/api/ai-screen?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          if (showToast) showToast(data.error || "ไม่สามารถตรวจสอบรายชื่อได้");
+          return;
+        }
+        if (data.matched && data.top_match) {
+          const best = data.top_match;
+          if (showToast) {
+            showToast(`AI คัดกรองพบในบัญชีพิโกไฟแนนซ์: ${best.name} (${best.match_score}%) — กำลังนำไปยังหน้าแจ้งเรื่องร้องเรียน`);
+          }
+          onOpenComplaint({
+            provinceId: best.province_id,
+            operatorId: best.id,
+            aiMatchedName: best.name,
+            aiLicenseNo: best.license_no,
+            aiMatchScore: best.match_score,
+            aiQuery: q,
+          });
+        } else {
+          setAiNotFoundModal(data);
+        }
+      } finally {
+        setAiLoading(false);
+      }
+    }
+
     const quickCards = [
       {
         img: "/hero-fpo.jpg",
@@ -381,35 +432,143 @@
           </div>
 
           <div className="bg-white border-y border-slate-200 py-8 px-4 sm:px-6">
-            <div className="max-w-6xl mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-              <div className="max-w-3xl">
-                <h1 className="text-3xl sm:text-4xl font-extrabold text-navy-900 tracking-tight leading-snug">
-                  ศูนย์แจ้งการเงินนอกระบบ สำนักงานเศรษฐกิจการคลัง โทรสายด่วน 1359
-                </h1>
-                <p className="text-base sm:text-lg text-slate-600 mt-2">
-                  คุ้มครองประชาชนผู้กู้สินเชื่อพิโกไฟแนนซ์ ตรวจสอบใบอนุญาต 77 จังหวัด แจ้งเรื่องร้องเรียนพร้อมหลักฐาน และติดตามผลได้ในที่เดียว
-                </p>
+            <div className="max-w-6xl mx-auto space-y-6">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div className="max-w-3xl">
+                  <h1 className="text-3xl sm:text-4xl font-extrabold text-navy-900 tracking-tight leading-snug">
+                    ศูนย์แจ้งการเงินนอกระบบ สำนักงานเศรษฐกิจการคลัง โทรสายด่วน 1359
+                  </h1>
+                  <p className="text-base sm:text-lg text-slate-600 mt-2">
+                    คุ้มครองประชาชนผู้กู้สินเชื่อพิโกไฟแนนซ์ ตรวจสอบใบอนุญาต 77 จังหวัด แจ้งเรื่องร้องเรียนพร้อมหลักฐาน และติดตามผลได้ในที่เดียว
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick=${() => onNavigate("complaint")}
+                    className="inline-flex items-center justify-center gap-2 min-h-[54px] px-6 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-base shadow-md transition"
+                  >
+                    <${Icon} name="megaphone" className="w-5 h-5" />
+                    แจ้งเรื่องร้องเรียนทันที
+                  </button>
+                  <button
+                    type="button"
+                    onClick=${() => onNavigate("home")}
+                    className="inline-flex items-center justify-center gap-2 min-h-[54px] px-6 rounded-xl border-2 border-brand-600 bg-white hover:bg-brand-50 text-brand-700 font-bold text-base transition"
+                  >
+                    <${Icon} name="map" className="w-5 h-5" />
+                    ตรวจชื่อผู้ได้รับอนุญาต
+                  </button>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-3 shrink-0">
-                <button
-                  type="button"
-                  onClick=${() => onNavigate("complaint")}
-                  className="inline-flex items-center justify-center gap-2 min-h-[54px] px-6 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-base shadow-md transition"
-                >
-                  <${Icon} name="megaphone" className="w-5 h-5" />
-                  แจ้งเรื่องร้องเรียนทันที
-                </button>
-                <button
-                  type="button"
-                  onClick=${() => onNavigate("home")}
-                  className="inline-flex items-center justify-center gap-2 min-h-[54px] px-6 rounded-xl border-2 border-brand-600 bg-white hover:bg-brand-50 text-brand-700 font-bold text-base transition"
-                >
-                  <${Icon} name="map" className="w-5 h-5" />
-                  ตรวจชื่อผู้ได้รับอนุญาต
-                </button>
-              </div>
+
+              <!-- AI Screening Search Bar for Company / Loan App -->
+              <form id="ai-screen-form" onSubmit=${handleAiScreen} className="rounded-2xl border-2 border-brand-200 bg-brand-50/70 p-4 sm:p-5 shadow-xs space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-extrabold text-base text-navy-900 flex items-center gap-2">
+                    <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-brand-600 text-white">
+                      <${Icon} name="search" className="w-4 h-4" />
+                    </span>
+                    AI คัดกรองชื่อบริษัท / แอปพลิเคชันปล่อยสินเชื่อ
+                  </div>
+                  <span className="px-3 py-0.5 rounded-full bg-white border border-brand-200 text-xs font-bold text-brand-700">
+                    ตรวจเทียบทะเบียนพิโกไฟแนนซ์ (สินเชื่อรายย่อยระดับจังหวัดภายใต้การกำกับ)
+                  </span>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <input
+                    id="ai-screen-input"
+                    type="text"
+                    value=${aiQuery}
+                    onInput=${e => setAiQuery(e.target.value)}
+                    placeholder="พิมพ์ชื่อบริษัท หรือชื่อแอปปล่อยเงินกู้ เช่น บจก. นครศรี พิโก ไฟแนนซ์, เงินด่วนไว..."
+                    className="flex-1 min-h-[52px] rounded-xl border-2 border-slate-300 bg-white px-4 py-2.5 text-base focus:outline-none focus:border-brand-600"
+                  />
+                  <button
+                    type="submit"
+                    id="ai-screen-btn"
+                    disabled=${aiLoading}
+                    className="inline-flex items-center justify-center gap-2 min-h-[52px] px-6 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-base shadow-sm disabled:opacity-60 transition shrink-0"
+                  >
+                    <${Icon} name="shieldCheck" className="w-5 h-5" />
+                    ${aiLoading ? "AI กำลังคัดกรอง..." : "ตรวจสอบและคัดกรอง"}
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                  <span>ลองค้นหาตัวอย่าง:</span>
+                  <button type="button" onClick=${() => setAiQuery("บจก. นครศรี พิโก ไฟแนนซ์")} className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-brand-400 font-semibold text-brand-700">
+                    บจก. นครศรี พิโก ไฟแนนซ์ (มีใบอนุญาต)
+                  </button>
+                  <button type="button" onClick=${() => setAiQuery("แอปเงินด่วนทันใจ 24 ชม.")} className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-red-400 font-semibold text-red-700">
+                    แอปเงินด่วนทันใจ 24 ชม. (ไม่มีในทะเบียน)
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
+
+          <!-- Not Found -> Call 1359 Pop-up Modal -->
+          ${aiNotFoundModal ? html`
+            <div id="ai-call-1359-modal" className="fixed inset-0 z-50 bg-navy-900/70 backdrop-blur-xs flex items-center justify-center p-4" onClick=${() => setAiNotFoundModal(null)}>
+              <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden" onClick=${e => e.stopPropagation()}>
+                <div className="bg-gradient-to-r from-red-700 to-red-600 px-6 py-5 text-white flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <div className="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center shrink-0">
+                      <${Icon} name="alertTriangle" className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h3 className="font-extrabold text-lg leading-snug">ไม่พบชื่อบริษัท / แอปในบัญชีพิโกไฟแนนซ์</h3>
+                      <div className="text-xs text-red-100 mt-0.5">โปรดติดต่อสายด่วนศูนย์แจ้งการเงินนอกระบบ 1359</div>
+                    </div>
+                  </div>
+                  <button onClick=${() => setAiNotFoundModal(null)} className="p-1.5 rounded-full hover:bg-white/20 text-white">
+                    <${Icon} name="x" className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="p-6 space-y-4">
+                  <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-sm text-red-900 leading-relaxed">
+                    ระบบ AI คัดกรองไม่พบชื่อ <b>“${aiNotFoundModal.query}”</b> ในบัญชีรายชื่อผู้ประกอบธุรกิจ<b>สินเชื่อพิโกไฟแนนซ์ (สินเชื่อรายย่อยระดับจังหวัดภายใต้การกำกับ)</b> ที่ได้รับอนุญาตจากกระทรวงการคลัง
+                  </div>
+
+                  <div className="text-sm text-slate-600 leading-relaxed">
+                    ผู้ให้บริการรายนี้อาจเข้าข่าย <b>เงินกู้นอกระบบ แอปเงินกู้เถื่อน หรือแอบอ้างชื่อบริษัท</b> แนะนำให้หยุดโอนเงินหรือให้ข้อมูลส่วนตัว และโทรปรึกษาเจ้าหน้าที่โดยด่วน
+                  </div>
+
+                  <a
+                    href="tel:1359"
+                    id="modal-call-1359-btn"
+                    className="w-full min-h-[56px] px-6 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-lg shadow-md flex items-center justify-center gap-2.5 transition"
+                  >
+                    <${Icon} name="phone" className="w-6 h-6" />
+                    โทร Call Center 1359 ทันที
+                  </a>
+
+                  <div className="grid sm:grid-cols-2 gap-2.5 text-xs">
+                    <a
+                      href="tel:1441"
+                      className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold flex items-center justify-center gap-1.5"
+                    >
+                      <${Icon} name="shield" className="w-4 h-4 text-brand-600" />
+                      สายด่วนตำรวจไซเบอร์ 1441
+                    </a>
+                    <button
+                      type="button"
+                      onClick=${() => {
+                        const qText = aiNotFoundModal.query;
+                        setAiNotFoundModal(null);
+                        onOpenComplaint({ issue: "impersonation", aiQuery: qText });
+                      }}
+                      className="min-h-[44px] px-4 py-2 rounded-xl border border-red-200 bg-white hover:bg-red-50 text-red-700 font-bold flex items-center justify-center gap-1.5"
+                    >
+                      <${Icon} name="megaphone" className="w-4 h-4" />
+                      แจ้งเบาะแสแอบอ้าง / นอกระบบ
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ` : null}
         </section>
 
         <!-- 3-Column Quick Service Cards with Large 180px Circular Mascots (Tinted Band) -->
@@ -1106,6 +1265,15 @@
                   </div>
                 </div>
 
+                ${initialOpts?.aiMatchedName ? html`
+                  <div id="ai-matched-banner" className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-900 flex items-start gap-2.5">
+                    <${Icon} name="checkCircle" className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                    <div>
+                      <b>AI คัดกรองพบในบัญชีพิโกไฟแนนซ์ที่ได้รับอนุญาต:</b> ${initialOpts.aiMatchedName} (${initialOpts.aiLicenseNo}) — เลือกบริษัทและจังหวัดให้ท่านอัตโนมัติแล้ว
+                    </div>
+                  </div>
+                ` : null}
+
                 <!-- ==================== STEP 1: ISSUES, PROVINCE, CIRCUMSTANCE, DETAILS + STT ==================== -->
                 ${wizardStep === 1 ? html`
                   <div className="space-y-5">
@@ -1226,7 +1394,7 @@
                         rows="5"
                         value=${description}
                         onInput=${e => setDescription(e.target.value)}
-                        placeholder="เขียนแยกเป็นข้อตามประเด็นที่ร้องเรียน เช่น&#10;1. ประเด็นดอกเบี้ยเกินเพดาน: ระบุวันเวลา ยอดเงินกู้ และยอดที่ถูกเรียกเก็บ...&#10;2. ประเด็นทวงถามหนี้ไม่เหมาะสม: ระบุวันเวลา ช่องทาง และข้อความ..."
+                        placeholder=${"เขียนแยกเป็นข้อตามประเด็นที่ร้องเรียน เช่น\n1. ประเด็นดอกเบี้ยเกินเพดาน: ระบุวันเวลา ยอดเงินกู้ และยอดที่ถูกเรียกเก็บ...\n2. ประเด็นทวงถามหนี้ไม่เหมาะสม: ระบุวันเวลา ช่องทาง และข้อความ..."}
                         className="w-full rounded-xl border-2 border-slate-300 px-4 py-3 text-base focus:outline-none focus:border-brand-600"
                       ></textarea>
                       <div className="text-xs text-slate-500 mt-1.5 flex items-center gap-1.5">
@@ -1844,7 +2012,7 @@
                     <h3 className="font-extrabold text-navy-900 text-lg">ช่องทางติดต่อหน่วยงานที่เกี่ยวข้อง</h3>
                     <p className="text-sm text-slate-600 mt-0.5">กดเลือกหน่วยงานเพื่อดูเว็บไซต์ทางการ สายด่วน อีเมลติดต่อ และพิกัด Google Maps</p>
                   </div>
-                  <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                     ${Object.entries(AGENCY_DIRECTORY).map(([key, ag]) => html`
                       <button
                         key=${key}
@@ -1996,7 +2164,7 @@
     return html`
       <div>
         <${CivicChrome} activeView=${view} onNavigate=${navigate}>
-          ${view === "landing" ? html`<${LandingPage} onNavigate=${navigate} />` : null}
+          ${view === "landing" ? html`<${LandingPage} onNavigate=${navigate} onOpenComplaint=${openComplaint} showToast=${showToast} />` : null}
           ${view === "home" ? html`
             <${CitizenPortal}
               provinces=${provinces}
