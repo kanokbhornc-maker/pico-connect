@@ -428,7 +428,7 @@
                   <div className="space-y-2 max-h-[680px] overflow-y-auto pr-1">
                     ${complaints.map(c => {
                       const isSel = selectedCase && selectedCase.id === c.id;
-                      const isNew = c.step === 1 || !c.verified_by_officer;
+                      const isNew = c.is_new !== undefined ? Boolean(c.is_new) : (!c.verified_by_officer && c.step <= 1);
                       return html`
                         <button
                           key=${c.id}

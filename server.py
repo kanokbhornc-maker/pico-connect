@@ -324,7 +324,7 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
                 seq = difflib.SequenceMatcher(None, q_norm, name_norm).ratio()
                 if seq >= 0.62:
                     score = seq
-                    reason = "AI ตรวจพบชื่อใกล้เคียงกับผู้ประกอบการในทะเบียน"
+                    reason = "ตรวจพบชื่อใกล้เคียงกับผู้ประกอบการในทะเบียน"
 
             if score >= 0.62:
                 scored.append({
@@ -349,7 +349,7 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
                 "confidence": best["match_score"],
                 "matches": top_matches,
                 "top_match": best,
-                "ai_summary": f"ระบบ AI คัดกรองพบชื่อตรงกับบัญชีรายชื่อสินเชื่อพิโกไฟแนนซ์ (สินเชื่อรายย่อยระดับจังหวัดภายใต้การกำกับ): {best['name']} ({best['license_no']} · {status_txt})",
+                "ai_summary": f"ระบบคัดกรองพบชื่อตรงกับบัญชีรายชื่อสินเชื่อพิโกไฟแนนซ์ (สินเชื่อรายย่อยระดับจังหวัดภายใต้การกำกับ): {best['name']} ({best['license_no']} · {status_txt})",
             })
 
         return self.send_json({
@@ -877,6 +877,11 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
         conn = db.get_conn()
         ops = conn.execute("SELECT * FROM operators ORDER BY id ASC").fetchall()
         all_complaints = conn.execute("SELECT * FROM complaints ORDER BY created_at DESC").fetchall()
+        officer_handled_ids = {
+            r[0] for r in conn.execute(
+                "SELECT DISTINCT complaint_id FROM case_timeline WHERE actor_type = 'officer'"
+            ).fetchall()
+        }
         conn.close()
 
         by_op = {}
@@ -892,7 +897,11 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
             risk = db.compute_operator_risk(op, op_complaints)
             summary[risk["risk_level"]] += 1
 
-            new_case_count = sum(1 for c in op_complaints if (c["step"] == 1 or not c["verified_by_officer"]))
+            # NEW only for truly new complaints that no officer has handled/verified yet
+            new_case_count = sum(
+                1 for c in op_complaints
+                if (not c["verified_by_officer"]) and (c["step"] <= 1) and (c["id"] not in officer_handled_ids)
+            )
             has_new_case = new_case_count > 0
             if has_new_case:
                 summary["new_alert_companies"] += 1
@@ -989,6 +998,7 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
             ).fetchall()]
             cdict["timeline"] = logs
             cdict["reply_logs"] = [t for t in logs if t["actor_type"] == "officer"]
+            cdict["is_new"] = bool((not c["verified_by_officer"]) and (c["step"] <= 1) and (len(cdict["reply_logs"]) == 0))
             comp_list.append(cdict)
 
         actions = [dict(a) for a in conn.execute(

@@ -367,7 +367,7 @@
         if (data.matched && data.top_match) {
           const best = data.top_match;
           if (showToast) {
-            showToast(`AI คัดกรองพบในบัญชีพิโกไฟแนนซ์: ${best.name} (${best.match_score}%) — กำลังนำไปยังหน้าแจ้งเรื่องร้องเรียน`);
+            showToast(`คัดกรองพบในบัญชีพิโกไฟแนนซ์: ${best.name} (${best.match_score}%) — กำลังนำไปยังหน้าแจ้งเรื่องร้องเรียน`);
           }
           onOpenComplaint({
             provinceId: best.province_id,
@@ -411,6 +411,53 @@
 
     return html`
       <div>
+        <!-- TOP BAR: คัดกรองบริษัท / แอปปล่อยสินเชื่อ (ย้ายขึ้นมาบนสุด) -->
+        <section className="bg-brand-50 border-b border-brand-200 py-6 px-4 sm:px-6">
+          <div className="max-w-6xl mx-auto">
+            <form id="ai-screen-form" onSubmit=${handleAiScreen} className="rounded-2xl border-2 border-brand-300 bg-white p-4 sm:p-5 shadow-md space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="font-extrabold text-base sm:text-lg text-navy-900 flex items-center gap-2">
+                  <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-brand-600 text-white">
+                    <${Icon} name="search" className="w-5 h-5" />
+                  </span>
+                  คัดกรองบริษัท / แอปปล่อยสินเชื่อ
+                </div>
+                <span className="px-3 py-1 rounded-full bg-brand-50 border border-brand-200 text-xs font-bold text-brand-700">
+                  ตรวจเทียบทะเบียนพิโกไฟแนนซ์ (สินเชื่อรายย่อยระดับจังหวัดภายใต้การกำกับ)
+                </span>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <input
+                  id="ai-screen-input"
+                  type="text"
+                  value=${aiQuery}
+                  onInput=${e => setAiQuery(e.target.value)}
+                  placeholder="พิมพ์ชื่อบริษัท หรือชื่อแอปปล่อยเงินกู้ เช่น บจก. นครศรี พิโก ไฟแนนซ์, เงินด่วนไว..."
+                  className="flex-1 min-h-[54px] rounded-xl border-2 border-slate-300 bg-white px-4 py-2.5 text-base focus:outline-none focus:border-brand-600"
+                />
+                <button
+                  type="submit"
+                  id="ai-screen-btn"
+                  disabled=${aiLoading}
+                  className="inline-flex items-center justify-center gap-2 min-h-[54px] px-7 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-base shadow-sm disabled:opacity-60 transition shrink-0"
+                >
+                  <${Icon} name="shieldCheck" className="w-5 h-5" />
+                  ${aiLoading ? "กำลังคัดกรอง..." : "ตรวจสอบและคัดกรอง"}
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                <span>ลองค้นหาตัวอย่าง:</span>
+                <button type="button" onClick=${() => setAiQuery("บจก. นครศรี พิโก ไฟแนนซ์")} className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 hover:border-brand-400 font-semibold text-brand-700">
+                  บจก. นครศรี พิโก ไฟแนนซ์ (มีใบอนุญาต)
+                </button>
+                <button type="button" onClick=${() => setAiQuery("แอปเงินด่วนทันใจ 24 ชม.")} className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 hover:border-red-400 font-semibold text-red-700">
+                  แอปเงินด่วนทันใจ 24 ชม. (ไม่มีในทะเบียน)
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
         <!-- Official Hero Banner with Ministry of Finance Seal + 3D Protection Visual -->
         <section className="bg-[#EAF2FE] pt-8">
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
@@ -432,7 +479,7 @@
           </div>
 
           <div className="bg-white border-y border-slate-200 py-8 px-4 sm:px-6">
-            <div className="max-w-6xl mx-auto space-y-6">
+            <div className="max-w-6xl mx-auto">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div className="max-w-3xl">
                   <h1 className="text-3xl sm:text-4xl font-extrabold text-navy-900 tracking-tight leading-snug">
@@ -461,49 +508,6 @@
                   </button>
                 </div>
               </div>
-
-              <!-- AI Screening Search Bar for Company / Loan App -->
-              <form id="ai-screen-form" onSubmit=${handleAiScreen} className="rounded-2xl border-2 border-brand-200 bg-brand-50/70 p-4 sm:p-5 shadow-xs space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="font-extrabold text-base text-navy-900 flex items-center gap-2">
-                    <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-brand-600 text-white">
-                      <${Icon} name="search" className="w-4 h-4" />
-                    </span>
-                    AI คัดกรองชื่อบริษัท / แอปพลิเคชันปล่อยสินเชื่อ
-                  </div>
-                  <span className="px-3 py-0.5 rounded-full bg-white border border-brand-200 text-xs font-bold text-brand-700">
-                    ตรวจเทียบทะเบียนพิโกไฟแนนซ์ (สินเชื่อรายย่อยระดับจังหวัดภายใต้การกำกับ)
-                  </span>
-                </div>
-                <div className="flex flex-col sm:flex-row gap-2.5">
-                  <input
-                    id="ai-screen-input"
-                    type="text"
-                    value=${aiQuery}
-                    onInput=${e => setAiQuery(e.target.value)}
-                    placeholder="พิมพ์ชื่อบริษัท หรือชื่อแอปปล่อยเงินกู้ เช่น บจก. นครศรี พิโก ไฟแนนซ์, เงินด่วนไว..."
-                    className="flex-1 min-h-[52px] rounded-xl border-2 border-slate-300 bg-white px-4 py-2.5 text-base focus:outline-none focus:border-brand-600"
-                  />
-                  <button
-                    type="submit"
-                    id="ai-screen-btn"
-                    disabled=${aiLoading}
-                    className="inline-flex items-center justify-center gap-2 min-h-[52px] px-6 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-base shadow-sm disabled:opacity-60 transition shrink-0"
-                  >
-                    <${Icon} name="shieldCheck" className="w-5 h-5" />
-                    ${aiLoading ? "AI กำลังคัดกรอง..." : "ตรวจสอบและคัดกรอง"}
-                  </button>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-                  <span>ลองค้นหาตัวอย่าง:</span>
-                  <button type="button" onClick=${() => setAiQuery("บจก. นครศรี พิโก ไฟแนนซ์")} className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-brand-400 font-semibold text-brand-700">
-                    บจก. นครศรี พิโก ไฟแนนซ์ (มีใบอนุญาต)
-                  </button>
-                  <button type="button" onClick=${() => setAiQuery("แอปเงินด่วนทันใจ 24 ชม.")} className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-red-400 font-semibold text-red-700">
-                    แอปเงินด่วนทันใจ 24 ชม. (ไม่มีในทะเบียน)
-                  </button>
-                </div>
-              </form>
             </div>
           </div>
 
@@ -528,7 +532,7 @@
 
                 <div className="p-6 space-y-4">
                   <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-sm text-red-900 leading-relaxed">
-                    ระบบ AI คัดกรองไม่พบชื่อ <b>“${aiNotFoundModal.query}”</b> ในบัญชีรายชื่อผู้ประกอบธุรกิจ<b>สินเชื่อพิโกไฟแนนซ์ (สินเชื่อรายย่อยระดับจังหวัดภายใต้การกำกับ)</b> ที่ได้รับอนุญาตจากกระทรวงการคลัง
+                    ระบบคัดกรองไม่พบชื่อ <b>“${aiNotFoundModal.query}”</b> ในบัญชีรายชื่อผู้ประกอบธุรกิจ<b>สินเชื่อพิโกไฟแนนซ์ (สินเชื่อรายย่อยระดับจังหวัดภายใต้การกำกับ)</b> ที่ได้รับอนุญาตจากกระทรวงการคลัง
                   </div>
 
                   <div className="text-sm text-slate-600 leading-relaxed">
@@ -1269,7 +1273,7 @@
                   <div id="ai-matched-banner" className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-900 flex items-start gap-2.5">
                     <${Icon} name="checkCircle" className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                     <div>
-                      <b>AI คัดกรองพบในบัญชีพิโกไฟแนนซ์ที่ได้รับอนุญาต:</b> ${initialOpts.aiMatchedName} (${initialOpts.aiLicenseNo}) — เลือกบริษัทและจังหวัดให้ท่านอัตโนมัติแล้ว
+                      <b>คัดกรองพบในบัญชีพิโกไฟแนนซ์ที่ได้รับอนุญาต:</b> ${initialOpts.aiMatchedName} (${initialOpts.aiLicenseNo}) — เลือกบริษัทและจังหวัดให้ท่านอัตโนมัติแล้ว
                     </div>
                   </div>
                 ` : null}
