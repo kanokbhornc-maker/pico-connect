@@ -252,7 +252,7 @@
             <div className="text-center space-y-2">
               <img src="/mof-seal.svg" alt="ตรากระทรวงการคลัง" className="w-16 h-16 mx-auto" />
               <h2 className="text-xl font-extrabold text-navy-900">เข้าสู่ระบบเจ้าหน้าที่ สศค.</h2>
-              <p className="text-xs text-slate-600">Risk-Based Legal Triage & Case Pack Dashboard (ใช้สำหรับทดสอบต้นแบบ)</p>
+              <p className="text-xs text-slate-600">Pico Finance Supervisory & Complaint Management System</p>
             </div>
             <form onSubmit=${e => { e.preventDefault(); doLogin(false); }} className="space-y-3.5">
               <div>
@@ -287,21 +287,12 @@
             <div className="space-y-1">
               <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/10 border border-white/20 text-[11px] font-bold text-blue-200">
                 <${Icon} name="shieldCheck" className="w-3.5 h-3.5" />
-                ศูนย์ควบคุมและคัดกรองความเสี่ยงทางกฎหมาย · สศค.
+                ศูนย์ควบคุมและติดตามข้อร้องเรียนสินเชื่อพิโกไฟแนนซ์ · สศค.
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold">Risk-Based Legal Triage & Case Pack Dashboard</h1>
-              <p className="text-xs sm:text-sm text-blue-100">ผู้ใช้งาน: <b>${authedName}</b> · ทั้งหมด ${sum.total} เคส · ยกระดับอัตโนมัติ (ESC): ${sum.escalated} เคส · รอหลักฐานเพิ่ม: ${sum.needs_evidence} เคส</p>
+              <h1 className="text-2xl sm:text-3xl font-extrabold">Pico Finance Supervisory & Complaint Management System</h1>
+              <p className="text-xs sm:text-sm text-blue-100">ผู้ใช้งาน: <b>${authedName}</b> · ทั้งหมด ${sum.total} เคส · ยกระดับอัตโนมัติ: ${sum.escalated} เคส · รอหลักฐานเพิ่ม: ${sum.needs_evidence} เคส</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                id="btn-open-visitor-stats"
-                type="button"
-                onClick=${() => setStatsModalOpen(true)}
-                className="px-3 py-2 rounded-xl bg-white/10 border border-white/25 text-blue-100 font-bold text-xs hover:bg-white/20"
-                title="ดูสถิติผู้เข้าชมและการใช้งานจริง"
-              >
-                สถิติผู้เข้าชม (${dash?.visit_stats ? Number(dash.visit_stats.total_visits || 0).toLocaleString("th-TH") : "0"})
-              </button>
               <button onClick=${() => loadDashboard(levelFilter, searchQ, true)} className="px-3.5 py-2 rounded-xl bg-white text-navy-900 font-bold text-xs hover:bg-blue-50">
                 รีเฟรชข้อมูล
               </button>
@@ -471,42 +462,52 @@
         `}
 
         ${viewMode === "cases" && html`
-          <!-- AUTO-ESCALATION LAYER 2 SIMULATOR PANEL -->
-          <section className="rounded-2xl bg-white border-2 border-indigo-200 p-4 shadow-xs space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm sm:text-base font-extrabold text-navy-900">⚡ จำลองระบบ Auto-Escalation ชั้นที่ 2 (ทดสอบยกระดับ 🟡 → 🔴 อัตโนมัติ)</h2>
-                <p className="text-xs text-slate-600">เลือกบริษัทและกดปุ่มกฎ ESC เพื่อจำลองเงื่อนไขจากฐานข้อมูลจริง พร้อมติดป้ายเหตุผลอัตโนมัติใน Dashboard</p>
+          <!-- FRIENDLY AUTO-ESCALATION SIMULATOR (COLLAPSIBLE & EASY TO UNDERSTAND) -->
+          <details className="rounded-2xl bg-white border border-indigo-200 p-4 shadow-xs">
+            <summary className="cursor-pointer flex flex-wrap items-center justify-between gap-2 text-sm font-extrabold text-navy-900">
+              <span>ระบบยกระดับความเร่งด่วนอัตโนมัติ (กดเพื่อทดลองจำลองเงื่อนไขยกระดับ 🟡 → 🔴)</span>
+              <span className="text-xs font-bold text-brand-700">เปิดแผงจำลองทดสอบ ▼</span>
+            </summary>
+            <div className="mt-3 pt-3 border-t border-slate-100 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-slate-600 m-0">
+                  <b>หลักการทำงานจริง:</b> ระบบจะยกระดับเคสสีเหลืองเป็นสีแดงให้อัตโนมัติเมื่อบริษัทเข้าเงื่อนไขด้านล่าง (เลือกบริษัทแล้วกดปุ่มเพื่อทดสอบดูผลจริงในตาราง)
+                </p>
+                <select
+                  id="esc-operator-select"
+                  value=${escOpId}
+                  onChange=${e => setEscOpId(e.target.value)}
+                  className="min-h-[38px] rounded-xl border border-slate-300 px-3 text-xs font-bold bg-slate-50"
+                >
+                  ${(dash?.operators || []).map(op => html`
+                    <option key=${op.id} value=${op.id}>${op.name} (${op.province_name})</option>
+                  `)}
+                </select>
               </div>
-              <select
-                id="esc-operator-select"
-                value=${escOpId}
-                onChange=${e => setEscOpId(e.target.value)}
-                className="min-h-[40px] rounded-xl border border-slate-300 px-3 text-xs font-bold bg-slate-50"
-              >
-                ${(dash?.operators || []).map(op => html`
-                  <option key=${op.id} value=${op.id}>${op.name} (${op.province_name})</option>
-                `)}
-              </select>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                <button id="sim-esc-01-btn" disabled=${simBusy} onClick=${() => triggerEscalationSim("ESC-01")} className="text-left p-2.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-900 text-xs disabled:opacity-50">
+                  <div className="font-extrabold">ร้องเรียนซ้ำเรื่องเดิม (≥ 3 ราย / 30 วัน)</div>
+                  <div className="text-[11px] text-red-700">จำลองมีผู้ร้องเรื่องเดิมซ้ำครบ 3 รายใน 1 เดือน</div>
+                </button>
+                <button id="sim-esc-02-btn" disabled=${simBusy} onClick=${() => triggerEscalationSim("ESC-02")} className="text-left p-2.5 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-200 text-orange-900 text-xs disabled:opacity-50">
+                  <div className="font-extrabold">ทำผิดซ้ำหลังเคยได้รับเตือน (ใน 12 เดือน)</div>
+                  <div className="text-[11px] text-orange-700">จำลองบริษัทเคยถูกสั่งแก้ไขแล้วยังทำผิดซ้ำ</div>
+                </button>
+                <button id="sim-esc-03a-btn" disabled=${simBusy} onClick=${() => triggerEscalationSim("ESC-03", "A_ENOTICE")} className="text-left p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 text-xs disabled:opacity-50">
+                  <div className="font-extrabold">ไม่ชี้แจงครบ 2 รอบ — e-Notice (7+3 วัน)</div>
+                  <div className="text-[11px] text-amber-800">ส่งหนังสือออนไลน์ครบ 2 รอบแล้วไม่ชี้แจง (จบใน 15 วัน)</div>
+                </button>
+                <button id="sim-esc-03b-btn" disabled=${simBusy} onClick=${() => triggerEscalationSim("ESC-03", "B_POST")} className="text-left p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-950 text-xs disabled:opacity-50">
+                  <div className="font-extrabold">ไม่ชี้แจงครบ 2 รอบ — ไปรษณีย์ (10+5 วัน)</div>
+                  <div className="text-[11px] text-amber-800">ส่งทางไปรษณีย์ครบ 2 รอบ + แจ้ง ปชช. วันที่ 12–13</div>
+                </button>
+                <button id="sim-esc-05-btn" disabled=${simBusy} onClick=${() => triggerEscalationSim("ESC-05")} className="text-left p-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 text-xs disabled:opacity-50">
+                  <div className="font-extrabold">ร้องเรียนหลายประเด็นในบริษัทเดียว (≥ 3 ประเด็น)</div>
+                  <div className="text-[11px] text-purple-700">จำลองพบร้องเรียนต่างประเด็น ≥ 3 เรื่องใน 60 วัน</div>
+                </button>
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <button id="sim-esc-01-btn" disabled=${simBusy} onClick=${() => triggerEscalationSim("ESC-01")} className="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-300 text-red-800 text-xs font-bold disabled:opacity-50">
-                ทดสอบ ESC-01 (ร้องซ้ำ ≥3 ราย/30 วัน)
-              </button>
-              <button id="sim-esc-02-btn" disabled=${simBusy} onClick=${() => triggerEscalationSim("ESC-02")} className="px-3.5 py-2 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-300 text-orange-800 text-xs font-bold disabled:opacity-50">
-                ทดสอบ ESC-02 (เคยเตือนใน 12 เดือน)
-              </button>
-              <button id="sim-esc-03a-btn" disabled=${simBusy} onClick=${() => triggerEscalationSim("ESC-03", "A_ENOTICE")} className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-400 text-amber-900 text-xs font-bold disabled:opacity-50">
-                ทดสอบ ESC-03A (e-Notice 7+3 วัน · จบใน 15 วัน)
-              </button>
-              <button id="sim-esc-03b-btn" disabled=${simBusy} onClick=${() => triggerEscalationSim("ESC-03", "B_POST")} className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-400 text-amber-900 text-xs font-bold disabled:opacity-50">
-                ทดสอบ ESC-03B (ไปรษณีย์ 10+5 วัน · แจ้ง ปชช. วันที่ 12–13)
-              </button>
-              <button id="sim-esc-05-btn" disabled=${simBusy} onClick=${() => triggerEscalationSim("ESC-05")} className="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-300 text-purple-800 text-xs font-bold disabled:opacity-50">
-                ทดสอบ ESC-05 (ผิด ≥3 รหัสใน 60 วัน)
-              </button>
-            </div>
-          </section>
+          </details>
 
           <!-- MAIN WORKSPACE: QUEUE (LEFT) + CASE DOSSIER (RIGHT) -->
           <div className="grid lg:grid-cols-12 gap-5 items-start">
@@ -724,14 +725,24 @@
                     </div>
                   </div>
 
-                  <!-- PHASE 1 MANUAL DISPATCH & CASE PACK PDF -->
+                  <!-- รายละเอียดการคัดกรองเบื้องต้น + ดาวน์โหลดเอกสารคำร้อง + Case Pack -->
                   <div className="rounded-2xl bg-white border-2 border-brand-300 p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <h3 className="text-base font-extrabold text-navy-900">📦 ชุดเอกสารส่งต่อหน่วยงาน (Phase 1 Manual Dispatch)</h3>
-                        <p className="text-xs text-slate-600">ดาวน์โหลด Case Pack เพื่อใช้ประกอบหนังสือราชการส่งต่อหน่วยงานปลายทาง</p>
+                        <h3 className="text-base font-extrabold text-navy-900">รายละเอียดการคัดกรองเบื้องต้น</h3>
+                        <p className="text-xs text-slate-600">ดาวน์โหลดเอกสารคำร้องฉบับที่ผู้ร้องลงนามส่งมา หรือสรุปสำนวนประกอบหนังสือส่งต่อหน่วยงานที่เกี่ยวข้อง</p>
                       </div>
                       <div className="flex flex-wrap gap-2">
+                        <a
+                          id="btn-download-petition-doc"
+                          href=${`/api/officer/complaints/${detail.id}/petition-doc`}
+                          target="_blank"
+                          rel="noopener"
+                          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-sm"
+                        >
+                          <${Icon} name="file" className="w-4 h-4" />
+                          ดาวน์โหลดเอกสารคำร้อง
+                        </a>
                         <a
                           id="btn-download-case-pack"
                           href=${`/api/officer/complaints/${detail.id}/case-pack`}
@@ -740,7 +751,7 @@
                           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs sm:text-sm shadow-sm"
                         >
                           <${Icon} name="file" className="w-4 h-4" />
-                          ดาวน์โหลด Case Pack (PDF สรุปสำนวน + หลักฐาน)
+                          ดาวน์โหลดสรุปสำนวน (Case Pack)
                         </a>
                         <a
                           href=${`/api/officer/complaints/${detail.id}/json`}
@@ -846,6 +857,18 @@
           </div>
         </div>
         `}
+
+        <!-- SMALL VISITOR STATS BUTTON AT THE VERY BOTTOM ONLY -->
+        <div className="flex justify-end pt-2">
+          <button
+            id="btn-open-visitor-stats"
+            type="button"
+            onClick=${() => setStatsModalOpen(true)}
+            className="px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:border-brand-400 text-slate-600 hover:text-brand-700 font-bold text-xs shadow-2xs"
+          >
+            สถิติผู้เข้าชมและการใช้งานจริง (${dash?.visit_stats ? Number(dash.visit_stats.total_visits || 0).toLocaleString("th-TH") : "0"} ครั้ง)
+          </button>
+        </div>
 
         <!-- VISITOR STATS MODAL (OPENED ONLY WHEN OFFICER CLICKS THE SMALL BUTTON) -->
         ${statsModalOpen && dash?.visit_stats && (() => {
