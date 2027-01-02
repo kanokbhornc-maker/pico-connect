@@ -176,6 +176,8 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
                     return self.handle_officer_complaint_detail(cid)
                 if len(rest) == 2 and rest[1] == "case-pack":
                     return self.handle_case_pack(cid)
+                if len(rest) == 2 and rest[1] == "petition-doc":
+                    return self.handle_petition_document(cid)
                 if len(rest) == 2 and rest[1] == "json":
                     return self.handle_case_json(cid)
 
@@ -1384,6 +1386,152 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
 </body>
 </html>"""
         self.send_html(doc_html, download_name=f"CasePack_{c['tracking_id']}.html")
+
+    def handle_petition_document(self, cid):
+        """Render the EXACT signed Citizen Complaint Text Document (เอกสารคำร้องฉบับที่ผู้ร้องลงนามส่งมา)."""
+        conn = db.get_conn()
+        row = conn.execute("SELECT * FROM complaints WHERE id = ?", (cid,)).fetchone()
+        if not row:
+            conn.close()
+            return self.send_html("<h1>ไม่พบเอกสารคำร้อง</h1>", 404)
+        c = _row_to_complaint_dict(row, include_details=True, conn=conn)
+        conn.close()
+
+        sd = c.get("structured_details") or {}
+        plain_issues = []
+        for code in (c.get("user_selected_codes") or c.get("active_codes") or []):
+            lbl = db.INTERNAL_TO_CITIZEN_LABEL.get(code, "ข้อร้องเรียนสินเชื่อพิโกไฟแนนซ์")
+            if lbl not in plain_issues:
+                plain_issues.append(lbl)
+
+        req_actions = sd.get("requested_actions") or [
+            "ตรวจสอบพฤติกรรมและการปฏิบัติตามกฎหมายของผู้ประกอบการและแอปพลิเคชัน",
+            "ประสานงานและชี้แจงแนวทางการชำระคืนเฉพาะเงินต้นที่ได้รับจริงพร้อมดอกเบี้ยตามที่กฎหมายกำหนด",
+        ]
+        req_html = "".join(f"<li>{html.escape(str(r))}</li>" for r in req_actions)
+
+        actual_amt = sd.get("actual_received") or (f"{c['loan_amount']:,.2f}" if c.get("loan_amount") else "")
+        amt_display = f"{actual_amt} บาท" if actual_amt else "ไม่ระบุ"
+        files_text = ", ".join(f["original_name"] for f in (c.get("files") or [])) if c.get("files") else "ยังไม่ได้แนบไฟล์ในขั้นตอนนี้ (สามารถแนบเพิ่มเติมได้ภายใน 7 วันทำการ)"
+        work_addr_part = f" ที่อยู่ที่ทำงาน {html.escape(c['complainant_work_address'])}" if c.get("complainant_work_address") else ""
+        app_or_op = sd.get("app_name") or c.get("operator_name") or "ผู้ให้กู้"
+        lic_clause = f" (ระบุว่าให้บริการโดย {html.escape(c['operator_name'])} ใบอนุญาต {html.escape(c['license_no'] or '-')})" if c.get("is_licensed") else ""
+
+        sec2_extra = ""
+        if sd.get("invoice_ref"):
+            sec2_extra += f"<li>หมายเลขอ้างอิงสัญญา / ใบแจ้งหนี้: <strong>{html.escape(str(sd['invoice_ref']))}</strong></li>"
+        if sd.get("billed_total"):
+            due_part = f" (กำหนดชำระ: {html.escape(str(sd['due_date_text']))})" if sd.get("due_date_text") else ""
+            sec2_extra += f"<li>ยอดเรียกเก็บชำระรวมทั้งสิ้น: <strong>{html.escape(str(sd['billed_total']))}</strong>{due_part}</li>"
+        if sd.get("hidden_fee_desc"):
+            sec2_extra += f"<li>ค่าบริการแฝง / ขายพ่วงที่ถูกเรียกเก็บ: <strong>{html.escape(str(sd['hidden_fee_desc']))}</strong></li>"
+
+        sec3_extra = ""
+        if sd.get("app_name"):
+            sec3_extra += f"<li>ชื่อแอปพลิเคชัน: <strong>{html.escape(str(sd['app_name']))}</strong></li>"
+        if sd.get("app_website"):
+            sec3_extra += f"<li>เว็บไซต์ทางการ: <strong>{html.escape(str(sd['app_website']))}</strong></li>"
+        if sd.get("app_email"):
+            sec3_extra += f"<li>อีเมลติดต่อ: <strong>{html.escape(str(sd['app_email']))}</strong></li>"
+
+        doc_html = f"""<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>เอกสารคำร้อง {html.escape(c['tracking_id'])} · ศูนย์แจ้งการเงินนอกระบบ 1359</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {{ font-family: 'Sarabun', sans-serif; margin: 28px auto; max-width: 820px; color: #0F172A; font-size: 15px; line-height: 1.7; padding: 0 22px; }}
+    .no-print {{ display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 18px; }}
+    .btn {{ background: #02449B; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 700; font-family: inherit; font-size: 14px; }}
+    .btn-sec {{ background: #F1F5F9; color: #0F172A; border: 1px solid #CBD5E1; }}
+    .paper {{ border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 32px 36px; background: #fff; }}
+    .doc-head {{ display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 2.5px solid #02449B; padding-bottom: 14px; margin-bottom: 18px; }}
+    .doc-head img {{ width: 58px; height: 58px; }}
+    h1 {{ margin: 0; font-size: 18px; color: #0D1730; }}
+    h2 {{ font-size: 15px; margin: 16px 0 6px; color: #0D1730; }}
+    ul {{ margin: 4px 0 8px 20px; padding: 0; }}
+    li {{ margin-bottom: 3px; }}
+    .sign-box {{ margin-top: 28px; display: flex; justify-content: flex-end; }}
+    .sign-inner {{ text-align: center; min-width: 280px; border-top: 1px dashed #94A3B8; padding-top: 10px; font-size: 14px; }}
+    @media print {{ .no-print {{ display: none !important; }} .paper {{ border: none; padding: 0; }} body {{ margin: 0; max-width: none; }} }}
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <button class="btn btn-sec" onclick="window.close()">ปิดหน้าต่าง</button>
+    <button class="btn" onclick="window.print()">พิมพ์ / บันทึกเอกสารคำร้อง (PDF)</button>
+  </div>
+
+  <div class="paper">
+    <div class="doc-head">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <img src="/mof-seal.svg" alt="ตรากระทรวงการคลัง" />
+        <div>
+          <h1>หนังสือร้องเรียนและขอให้ตรวจสอบพฤติกรรมผู้ประกอบธุรกิจสินเชื่อพิโกไฟแนนซ์</h1>
+          <div style="font-size:13px; color:#475569;">ศูนย์แจ้งการเงินนอกระบบ (1359) · สำนักงานเศรษฐกิจการคลัง กระทรวงการคลัง</div>
+        </div>
+      </div>
+      <div style="text-align:right; font-size:13px;">
+        <div><strong>เลขรับเรื่อง:</strong> {html.escape(c['tracking_id'])}</div>
+        <div style="color:#475569;">วันที่ยื่น: {html.escape(c['signoff_timestamp'] or c['created_at'])}</div>
+      </div>
+    </div>
+
+    <p><strong>เรียน</strong> ผู้อำนวยการสำนักงานเศรษฐกิจการคลัง / ศูนย์รับแจ้งการเงินนอกระบบ (1359)</p>
+
+    <p style="text-indent: 2em;">
+      ข้าพเจ้า <strong>{html.escape(c['complainant_name'] or '-')}</strong>
+      เลขประจำตัวประชาชน <strong>{html.escape(c['complainant_id_masked'] or '-')}</strong>
+      ที่อยู่ปัจจุบัน <strong>{html.escape(c['complainant_address'] or '-')}</strong>{work_addr_part}
+      โทรศัพท์ <strong>{html.escape(c['complainant_phone'] or '-')}</strong>
+      ขอยื่นเรื่องร้องเรียนและขอให้ทางสำนักงานเศรษฐกิจการคลัง (สศค.) ตรวจสอบพฤติกรรมการให้บริการของ
+      <strong>{html.escape(str(app_or_op))}</strong>{lic_clause} โดยมีรายละเอียดดังนี้
+    </p>
+
+    <h2>1. ข้อมูลการรับเงินกู้</h2>
+    <ul>
+      <li>วันที่และเวลาที่ได้รับเงินโอน: <strong>{html.escape(str(sd.get('transfer_datetime') or 'ไม่ระบุ'))}</strong></li>
+      <li>บัญชีธนาคารผู้รับโอน (ผู้กู้): <strong>{html.escape(str(sd.get('receiver_bank') or 'ไม่ระบุ'))}</strong></li>
+      <li>จำนวนเงินที่ได้รับจริง: <strong>{html.escape(amt_display)}</strong></li>
+      <li>บัญชีต้นทางผู้โอน (ผู้ให้กู้): <strong>{html.escape(str(sd.get('sender_bank') or c.get('lender_bank_account') or 'ไม่ระบุ'))}</strong></li>
+    </ul>
+
+    <h2>2. พฤติกรรมที่เข้าข่ายผิดกฎหมายและเอาเปรียบผู้บริโภค</h2>
+    <ul>
+      {sec2_extra}
+      <li>ประเด็นที่ร้องเรียน: <strong>{html.escape(' · '.join(plain_issues) or 'ตามรายละเอียดเหตุการณ์')}</strong></li>
+      <li>รายละเอียดเพิ่มเติม: {html.escape(c['narrative'] or '-')}</li>
+    </ul>
+
+    <h2>3. ข้อมูลบริษัทจากหน้าแอปพลิเคชัน / ช่องทางติดต่อ</h2>
+    <ul>
+      <li>ชื่อบริษัท / ผู้ให้กู้: <strong>{html.escape(c['operator_name'] or '-')}</strong></li>
+      {sec3_extra}
+      <li>ที่อยู่บริษัท / จังหวัดที่ทำสัญญา: <strong>{html.escape(str(sd.get('app_address') or f"จังหวัด{c['borrow_province_name']}"))}</strong></li>
+    </ul>
+
+    <h2>4. สิ่งที่ขอให้ สศค. ดำเนินการ</h2>
+    <ul>
+      {req_html}
+    </ul>
+
+    <p style="margin-top:16px;">
+      <strong>ทั้งนี้ ข้าพเจ้าได้แนบหลักฐานประกอบการพิจารณา:</strong> {html.escape(files_text)}
+    </p>
+
+    <div class="sign-box">
+      <div class="sign-inner">
+        <div>ขอแสดงความนับถือ</div>
+        <div style="margin:10px 0 4px; font-weight:800; font-size:16px; color:#02449B;">({html.escape(c['signoff_name'] or c['complainant_name'] or '-')})</div>
+        <div style="font-size:12px; color:#475569;">ผู้ร้องเรียน (ลงนามยืนยันทางอิเล็กทรอนิกส์ พร้อมยินยอม PDPA)</div>
+        <div style="font-size:12px; color:#475569;">ประทับเวลา: {html.escape(c['signoff_timestamp'] or c['created_at'])}</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>"""
+        self.send_html(doc_html, download_name=f"Petition_{c['tracking_id']}.html")
 
 
 def run_server():
