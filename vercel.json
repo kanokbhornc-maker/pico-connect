@@ -2,10 +2,10 @@
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index.py" },
     { "source": "/uploads/(.*)", "destination": "/api/index.py" },
-    { "source": "/officer", "destination": "/index.html" },
-    { "source": "/citizen", "destination": "/index.html" },
+    { "source": "/directory", "destination": "/index.html" },
     { "source": "/complaint", "destination": "/index.html" },
     { "source": "/tracking", "destination": "/index.html" },
+    { "source": "/officer", "destination": "/index.html" },
     { "source": "/case/(.*)", "destination": "/index.html" }
   ]
 }

@@ -125,3 +125,45 @@ pre.json-box {
   overflow-x: auto;
   margin: 0;
 }
+
+/* Visitor Statistics Section (Silver Entrance inspired hairline-divided grid) */
+.civic-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid #DFD8DE;
+  border-bottom: 1px solid #DFD8DE;
+}
+.civic-stats-item {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 24px 20px;
+}
+.civic-stats-item + .civic-stats-item {
+  border-left: 1px solid #DFD8DE;
+}
+.civic-stats-num {
+  font-size: 2.5rem;
+  line-height: 1.05;
+  font-weight: 800;
+  color: #101A33;
+}
+@media (max-width: 1023px) {
+  .civic-stats-grid {
+    grid-template-columns: 1fr;
+  }
+  .civic-stats-item {
+    flex-direction: row;
+    align-items: center;
+    padding: 16px 0;
+  }
+  .civic-stats-item + .civic-stats-item {
+    border-left: 0;
+    border-top: 1px solid #DFD8DE;
+  }
+  .civic-stats-num {
+    font-size: 2rem;
+    text-align: right;
+  }
+}

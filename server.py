@@ -41,6 +41,10 @@ def _row_to_complaint_dict(row, include_details=False, conn=None):
         d["triage"] = json.loads(d.get("triage_json") or "{}")
     except Exception:
         d["triage"] = {}
+    try:
+        d["structured_details"] = json.loads(d.get("structured_details") or "{}")
+    except Exception:
+        d["structured_details"] = {}
     d["sla"] = db.compute_sla_info(d.get("created_at"), d.get("final_level"))
     d["level_meta"] = db.LEVEL_META.get(d.get("final_level"), db.LEVEL_META["GREEN"])
 
@@ -139,6 +143,24 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
         if path == "/api/meta":
             return self.handle_meta()
 
+        if path == "/api/screen":
+            qs = parse_qs(parsed.query)
+            q = (qs.get("q") or [""])[0]
+            vid = (qs.get("visitor_id") or ["anon"])[0]
+            db.record_visit(vid, page="home", event_type="screen")
+            return self.send_json(db.screen_operators(q))
+
+        if path == "/api/visits":
+            return self.send_json(db.compute_visit_stats())
+
+        if path == "/api/officer/visits-export":
+            return self.handle_officer_visits_export()
+
+        if path.startswith("/api/officer/operators/"):
+            rest = path[len("/api/officer/operators/"):].strip("/").split("/")
+            if len(rest) == 2 and rest[0].isdigit() and rest[1] == "export-csv":
+                return self.handle_officer_operator_export_csv(int(rest[0]))
+
         if path.startswith("/api/tracking/"):
             tid = path[len("/api/tracking/"):].strip()
             return self.handle_tracking(tid)
@@ -162,7 +184,7 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
             return self._serve_file(os.path.join(db.UPLOADS_DIR, fname), cache_control="no-cache")
 
         # SPA routes
-        if path in ("/", "/citizen", "/complaint", "/officer", "/tracking") or path.startswith("/case/"):
+        if path in ("/", "/directory", "/citizen", "/complaint", "/officer", "/tracking") or path.startswith("/case/"):
             return self._serve_file(os.path.join(STATIC_DIR, "index.html"), cache_control="no-store")
 
         # Static assets
@@ -178,6 +200,16 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
+
+        if path == "/api/visits":
+            return self.handle_record_visit()
+
+        if path == "/api/citizen/evidence-guide":
+            return self.handle_citizen_evidence_guide()
+
+        if path.startswith("/api/tracking/") and path.endswith("/upload"):
+            tid = path[len("/api/tracking/"):-len("/upload")].strip("/")
+            return self.handle_tracking_upload(tid)
 
         if path == "/api/triage/analyze":
             return self.handle_triage_analyze()
@@ -211,23 +243,107 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
     # ==================== HANDLERS ====================
     def handle_meta(self):
         conn = db.get_conn()
-        operators = [dict(r) for r in conn.execute("SELECT * FROM operators ORDER BY id ASC").fetchall()]
-        warnings = [dict(w) for w in conn.execute("SELECT * FROM prior_warnings ORDER BY issued_at DESC").fetchall()]
+        operators = [dict(r) for r in conn.execute("SELECT id, code, name, license_type, license_no, province_id, province_name, district, open_date, license_status FROM operators ORDER BY id ASC").fetchall()]
         conn.close()
-        warn_by_op = {}
-        for w in warnings:
-            warn_by_op.setdefault(w["operator_id"], []).append(w)
-        for op in operators:
-            op["prior_warnings"] = warn_by_op.get(op["id"], [])
 
         self.send_json({
             "provinces": db.PROVINCES_77,
             "operators": operators,
-            "behavior_codes": db.BEHAVIOR_CODES,
+            "citizen_issues": db.get_citizen_issue_options(),
             "agencies": db.AGENCIES,
-            "level_meta": db.LEVEL_META,
-            "escalation_labels": db.ESCALATION_LABELS,
         })
+
+    def handle_record_visit(self):
+        body = self.read_json_body()
+        visitor_id = (body.get("visitor_id") or "anon").strip()
+        page = (body.get("page") or "home").strip()
+        device_type = (body.get("device_type") or "desktop").strip()
+        event_type = (body.get("event_type") or "visit").strip()
+        recorded = db.record_visit(visitor_id, page=page, device_type=device_type, event_type=event_type)
+        stats = db.compute_visit_stats()
+        stats["recorded"] = recorded
+        self.send_json(stats)
+
+    def handle_officer_visits_export(self):
+        """Export daily visitor & usage stats as UTF-8 BOM CSV for Excel/policy reports."""
+        stats = db.compute_visit_stats()
+        lines = [
+            "\ufeffวันที่,ยอดเข้าชม (ครั้ง),ผู้เข้าชมไม่ซ้ำ (ราย),ค้นหาคัดกรองบริษัท (ครั้ง),คำร้องที่ยื่น (เรื่อง)"
+        ]
+        for row in stats["recent_daily"]:
+            lines.append(f"{row['date_th']},{row['visits']},{row['unique_visitors']},{row['screenings']},{row['complaints']}")
+        lines.append("")
+        lines.append(f"สรุปยอดสะสมทั้งหมด,{stats['total_visits']},{stats['unique_visitors']},{stats['screenings_count']},{stats['complaints_submitted']}")
+        lines.append(f"ยอดประจำเดือน ({stats['month_th']}),{stats['monthly_visits']},,,")
+        lines.append(f"ยอดประจำสัปดาห์ ({stats['week_start_th']}),{stats['weekly_visits']},,,")
+        lines.append(f"ข้อมูล ณ วันที่,{stats['as_of_th']},,,")
+        csv_bytes = "\n".join(lines).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/csv; charset=utf-8")
+        self.send_header("Content-Disposition", 'attachment; filename="pico_connect_visitor_stats.csv"')
+        self.send_header("Content-Length", str(len(csv_bytes)))
+        self.end_headers()
+        self.wfile.write(csv_bytes)
+
+    def handle_citizen_evidence_guide(self):
+        body = self.read_json_body()
+        is_licensed = bool(body.get("is_licensed", True))
+        operator_id = body.get("operator_id")
+        borrow_province_id = (body.get("borrow_province_id") or "").strip()
+        selected_slugs = body.get("selected_issue_slugs") or []
+        narrative = (body.get("narrative") or "").strip()
+        other_issue = (body.get("other_issue") or "").strip()
+
+        is_in_province = True
+        if is_licensed and operator_id:
+            conn = db.get_conn()
+            op = conn.execute("SELECT province_id FROM operators WHERE id = ?", (int(operator_id),)).fetchone()
+            conn.close()
+            if op and borrow_province_id:
+                is_in_province = (op["province_id"] == borrow_province_id)
+        elif not is_licensed:
+            is_in_province = False
+
+        guide = db.get_citizen_evidence_guide(
+            is_licensed=is_licensed,
+            is_in_province=is_in_province,
+            selected_slugs=selected_slugs,
+            narrative=narrative,
+            other_issue=other_issue,
+        )
+        self.send_json(guide)
+
+    def handle_officer_operator_export_csv(self, op_id):
+        """Export all complaints for a single operator as UTF-8 BOM CSV (Excel-friendly)."""
+        conn = db.get_conn()
+        op = conn.execute("SELECT * FROM operators WHERE id = ?", (op_id,)).fetchone()
+        if not op:
+            conn.close()
+            return self.send_json({"error": "ไม่พบข้อมูลผู้ประกอบการ"}, 404)
+        rows = conn.execute("SELECT * FROM complaints WHERE operator_id = ? ORDER BY created_at DESC", (op_id,)).fetchall()
+        conn.close()
+
+        def esc(v):
+            s = str(v or "").replace('"', '""')
+            return f'"{s}"'
+
+        lines = [
+            "\ufeffเลขรับเรื่อง,ชื่อบริษัท,ระดับความเสี่ยง,รหัสพฤติการณ์,ผู้ร้องเรียน,เบอร์โทร,จังหวัดทำสัญญา,สถานะหลักฐาน,สถานะเคส,วันที่รับเรื่อง"
+        ]
+        for r in rows:
+            codes = ", ".join(json.loads(r["active_codes"] or "[]"))
+            lines.append(",".join([
+                esc(r["tracking_id"]), esc(r["operator_name"]), esc(r["final_level"]), esc(codes),
+                esc(r["complainant_name"]), esc(r["complainant_phone"]), esc(r["borrow_province_name"]),
+                esc(r["evidence_tag"]), esc(r["officer_status"]), esc(r["created_at"])
+            ]))
+        raw = "\n".join(lines).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/csv; charset=utf-8")
+        self.send_header("Content-Disposition", f'attachment; filename="operator_{op_id}_complaints.csv"')
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
 
     def handle_triage_analyze(self):
         body = self.read_json_body()
@@ -261,23 +377,37 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
         loan_amount = float(body.get("loan_amount") or 0)
         lender_contact = (body.get("lender_contact") or "").strip()
         lender_bank = (body.get("lender_bank_account") or "").strip()
-        user_codes = body.get("user_selected_codes") or []
+        raw_slugs = body.get("selected_issue_slugs") or []
+        raw_codes = body.get("user_selected_codes") or []
+        user_codes = list(raw_codes)
+        for sl in raw_slugs:
+            mapped = db.SLUG_TO_INTERNAL.get(sl)
+            if mapped and mapped not in user_codes:
+                user_codes.append(mapped)
         accept_ai_codes = bool(body.get("accept_ai_codes", True))
-        narrative = (body.get("narrative") or "").strip()
+        other_issue = (body.get("other_issue") or "").strip()
+        narrative_raw = (body.get("narrative") or "").strip()
+        narrative = (f"[ประเด็นอื่นๆ: {other_issue}] " + narrative_raw).strip() if other_issue else narrative_raw
         files_in = body.get("files") or []
         pdpa_consent = bool(body.get("pdpa_consent", False))
         complainant_name = (body.get("complainant_name") or "").strip()
         complainant_phone = (body.get("complainant_phone") or "").strip()
         complainant_id_raw = re.sub(r"\D", "", body.get("complainant_id") or "")
         complainant_address = (body.get("complainant_address") or "").strip()
+        complainant_work_address = (body.get("complainant_work_address") or "").strip()
+        structured_details = body.get("structured_details") or {}
         signoff_name = (body.get("signoff_name") or complainant_name).strip()
 
         if not pdpa_consent:
             return self.send_json({"error": "กรุณากดยินยอมเงื่อนไข PDPA ก่อนส่งคำร้อง"}, 400)
         if not complainant_name:
             return self.send_json({"error": "กรุณาระบุชื่อ-นามสกุลผู้ร้องเรียน"}, 400)
+        if not complainant_phone:
+            return self.send_json({"error": "กรุณาระบุเบอร์โทรศัพท์ติดต่อกลับ"}, 400)
+        if not complainant_address:
+            return self.send_json({"error": "กรุณาระบุที่อยู่ปัจจุบันของผู้ร้องเรียน"}, 400)
         if not signoff_name:
-            return self.send_json({"error": "กรุณาลงชื่อยืนยันสำนวนคำร้อง (Sign-off)"}, 400)
+            return self.send_json({"error": "กรุณาลงชื่อยืนยันสำนวนคำร้อง"}, 400)
 
         conn = db.get_conn()
         op_row = None
@@ -318,12 +448,13 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
             active_codes = ["G01"]
 
         ev_req = db.get_evidence_requirement(active_codes)
-        if ev_req == "MIN_1_FILE" and len(files_in) == 0:
+        # Citizen-facing friendly Soft Requirement: never block citizens from submitting;
+        # tag cases without attached files as "รอขอหลักฐานเพิ่มเติม" internally for officers.
+        if ev_req == "MIN_1_FILE" and len(files_in) == 0 and body.get("strict_evidence"):
             conn.close()
             return self.send_json({
-                "error": "รหัสพฤติการณ์ที่เลือกต้องแนบหลักฐานอย่างน้อย 1 ไฟล์ (Minimum 1 File Rule)",
+                "error": "กรุณาแนบเอกสารประกอบอย่างน้อย 1 ไฟล์",
                 "evidence_requirement": "MIN_1_FILE",
-                "active_codes": active_codes,
             }, 400)
 
         # Mask citizen ID for display/privacy in prototype
@@ -354,9 +485,9 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
                 narrative, triage_json, ai_suggested_level, final_level,
                 applicable_interest_cap, evidence_requirement, evidence_tag,
                 recommended_agencies, escalation_flags, officer_override, officer_status,
-                complainant_name, complainant_phone, complainant_id_masked, complainant_address,
+                complainant_name, complainant_phone, complainant_id_masked, complainant_address, complainant_work_address, structured_details,
                 pdpa_consent, signoff_name, signoff_timestamp, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             tracking_id,
             1 if is_licensed else 0,
@@ -389,6 +520,8 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
             complainant_phone,
             id_masked,
             complainant_address,
+            complainant_work_address,
+            json.dumps(structured_details, ensure_ascii=False),
             1,
             signoff_name,
             signoff_ts,
@@ -443,11 +576,33 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
         complaint_out = _row_to_complaint_dict(row, include_details=True, conn=conn)
         conn.close()
 
+        # Build strictly citizen-safe receipt (zero internal color levels, Rxx/Yxx/Gxx codes, or AI results)
+        plain_issue_labels = [db.INTERNAL_TO_CITIZEN_LABEL.get(c, "ข้อร้องเรียนบริการสินเชื่อพิโกไฟแนนซ์") for c in (triage["user_selected_codes"] or active_codes)]
+        seen_lbl = set()
+        plain_unique = []
+        for lbl in plain_issue_labels:
+            if lbl not in seen_lbl:
+                seen_lbl.add(lbl)
+                plain_unique.append(lbl)
+
+        citizen_receipt = {
+            "tracking_id": tracking_id,
+            "operator_name": complaint_out["operator_name"],
+            "license_no": complaint_out["license_no"],
+            "borrow_province_name": complaint_out["borrow_province_name"],
+            "issue_labels": plain_unique,
+            "signoff_name": complaint_out["signoff_name"],
+            "signoff_timestamp": complaint_out["signoff_timestamp"],
+            "file_count": len(saved_files),
+            "evidence_note": "ได้รับไฟล์แนบประกอบเรียบร้อยแล้ว" if saved_files else "ยังไม่ได้แนบเอกสาร (สามารถแนบเพิ่มเติมได้ภายหลังผ่านหน้าติดตามสถานะเคส)",
+            "status_th": "รับเรื่องเรียบร้อยแล้ว — อยู่ระหว่างเจ้าหน้าที่ สศค. ตรวจสอบ",
+            "facil_15d_due_display": complaint_out["sla"]["facil_15d_due_display"],
+        }
+
         self.send_json({
             "ok": True,
             "tracking_id": tracking_id,
-            "complaint": complaint_out,
-            "triggered_escalations": triggered_esc,
+            "receipt": citizen_receipt,
         }, 201)
 
     def handle_tracking(self, tid):
@@ -458,9 +613,120 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
         if not row:
             conn.close()
             return self.send_json({"error": f"ไม่พบเลขรับเรื่อง {tid} ในระบบ"}, 404)
-        data = _row_to_complaint_dict(row, include_details=True, conn=conn)
+        full = _row_to_complaint_dict(row, include_details=True, conn=conn)
         conn.close()
-        self.send_json({"ok": True, "complaint": data})
+
+        # Strictly citizen-safe tracking response: hide Rxx/Yxx/Gxx, color levels, AI screening, ESC internal tags
+        status_map = {
+            "NEW": ("รับเรื่องเรียบร้อยแล้ว", 1),
+            "REVIEWED": ("เจ้าหน้าที่ สศค. รับเรื่องและกำลังตรวจสอบ", 2),
+            "DISPATCHED": ("อยู่ระหว่างประสานงานและดำเนินการตามขั้นตอน", 3),
+        }
+        status_label, step_num = status_map.get(full.get("officer_status"), ("อยู่ระหว่างเจ้าหน้าที่ตรวจสอบ", 2))
+
+        citizen_timeline = []
+        for al in reversed(full.get("audit_logs") or []):
+            act = al.get("action_type")
+            if act in ("CITIZEN_SUBMIT", "SYSTEM_INTAKE"):
+                citizen_timeline.append({
+                    "id": al["id"],
+                    "title": "ยื่นเรื่องร้องเรียนเข้าระบบ",
+                    "actor": "ผู้ร้องเรียน",
+                    "message": "ระบบได้รับคำร้องและออกเลขรับเรื่องเรียบร้อยแล้ว อยู่ระหว่างเจ้าหน้าที่ สศค. ตรวจสอบข้อมูล",
+                    "created_at": al["created_at"],
+                })
+            elif act == "OFFICER_REPLY":
+                msg = (al.get("reason") or "").replace("ตอบกลับผู้ร้องเรียน:", "").strip()
+                citizen_timeline.append({
+                    "id": al["id"],
+                    "title": "ข้อความจากเจ้าหน้าที่ สศค.",
+                    "actor": "เจ้าหน้าที่ สศค.",
+                    "message": msg,
+                    "created_at": al["created_at"],
+                })
+            elif act == "CITIZEN_UPLOAD":
+                citizen_timeline.append({
+                    "id": al["id"],
+                    "title": "แนบเอกสารเพิ่มเติม",
+                    "actor": "ผู้ร้องเรียน",
+                    "message": al.get("reason") or "แนบหลักฐานเพิ่มเติมเรียบร้อยแล้ว",
+                    "created_at": al["created_at"],
+                })
+        citizen_timeline.reverse()
+
+        plain_issues = []
+        for c in (full.get("user_selected_codes") or full.get("active_codes") or []):
+            lbl = db.INTERNAL_TO_CITIZEN_LABEL.get(c, "ข้อร้องเรียนสินเชื่อพิโกไฟแนนซ์")
+            if lbl not in plain_issues:
+                plain_issues.append(lbl)
+
+        self.send_json({
+            "ok": True,
+            "case": {
+                "tracking_id": full["tracking_id"],
+                "operator_name": full["operator_name"],
+                "license_no": full["license_no"],
+                "borrow_province_name": full["borrow_province_name"],
+                "issue_labels": plain_issues,
+                "status_label": status_label,
+                "step": step_num,
+                "evidence_note": "ได้รับไฟล์แนบแล้ว" if full.get("files") else "สามารถแนบหลักฐานเพิ่มเติมได้ด้านล่าง",
+                "files": [{"id": f["id"], "original_name": f["original_name"], "size_bytes": f["size_bytes"], "uploaded_at": f["uploaded_at"], "url": f["url"]} for f in (full.get("files") or [])],
+                "timeline": citizen_timeline,
+                "signoff_timestamp": full.get("signoff_timestamp"),
+                "facil_15d_due_display": full["sla"]["facil_15d_due_display"],
+                "created_at": full.get("created_at"),
+            }
+        })
+
+    def handle_tracking_upload(self, tid):
+        """Allow citizens to upload additional evidence files onto their case from the Tracking page."""
+        body = self.read_json_body()
+        files_in = body.get("files") or []
+        note = (body.get("note") or "").strip()
+        if not files_in and not note:
+            return self.send_json({"error": "กรุณาเลือกไฟล์หลักฐานหรือกรอกข้อความเพิ่มเติม"}, 400)
+
+        conn = db.get_conn()
+        row = conn.execute("SELECT id, tracking_id, final_level FROM complaints WHERE UPPER(tracking_id) = UPPER(?)", (tid,)).fetchone()
+        if not row:
+            conn.close()
+            return self.send_json({"error": f"ไม่พบเลขรับเรื่อง {tid}"}, 404)
+
+        now_s = db.iso_str()
+        os.makedirs(db.UPLOADS_DIR, exist_ok=True)
+        names = []
+        cur = conn.cursor()
+        for idx, fobj in enumerate(files_in[:5]):
+            orig_name = _safe_filename(fobj.get("name") or f"extra_{idx+1}.bin")
+            stored_name = f"{row['tracking_id']}_ext_{secrets.token_hex(4)}_{orig_name}"
+            mime_type = fobj.get("type") or "application/octet-stream"
+            b64_data = fobj.get("data") or ""
+            if "," in b64_data:
+                b64_data = b64_data.split(",", 1)[1]
+            try:
+                raw_bytes = base64.b64decode(b64_data) if b64_data else b"evidence"
+            except Exception:
+                raw_bytes = b"evidence"
+            raw_bytes = raw_bytes[:5 * 1024 * 1024]
+            with open(os.path.join(db.UPLOADS_DIR, stored_name), "wb") as wf:
+                wf.write(raw_bytes)
+            cur.execute("""
+                INSERT INTO evidence_files (complaint_id, original_name, stored_name, mime_type, size_bytes, uploaded_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (row["id"], orig_name, stored_name, mime_type, len(raw_bytes), now_s))
+            names.append(orig_name)
+
+        if names:
+            cur.execute("UPDATE complaints SET evidence_tag = 'หลักฐานเบื้องต้นครบ', updated_at = ? WHERE id = ?", (now_s, row["id"]))
+        log_msg = (f"แนบไฟล์เพิ่มเติม: {', '.join(names)}" if names else "") + (f" · ข้อความ: {note}" if note else "")
+        cur.execute("""
+            INSERT INTO audit_logs (complaint_id, action_type, actor_name, old_level, new_level, reason, created_at)
+            VALUES (?, 'CITIZEN_UPLOAD', 'ผู้ร้องเรียน', ?, ?, ?, ?)
+        """, (row["id"], row["final_level"], row["final_level"], log_msg.strip(" ·"), now_s))
+        conn.commit()
+        conn.close()
+        self.send_json({"ok": True, "uploaded": names, "message": "บันทึกหลักฐานเพิ่มเติมเรียบร้อยแล้ว"})
 
     def handle_officer_login(self):
         body = self.read_json_body()
@@ -527,17 +793,29 @@ class PicoConnectHandler(BaseHTTPRequestHandler):
         warn_by_op = {}
         for w in warnings:
             warn_by_op.setdefault(w["operator_id"], []).append(w)
+        sev_ord = {"BLACK": 4, "RED": 3, "YELLOW": 2, "GREEN": 1, "NONE": 0}
         for op in ops:
             op["prior_warnings"] = warn_by_op.get(op["id"], [])
-            op["case_count"] = sum(1 for x in items if x.get("operator_id") == op["id"])
+            op_cases = [x for x in items if x.get("operator_id") == op["id"]]
+            op["case_count"] = len(op_cases)
+            op["escalated_count"] = sum(1 for x in op_cases if x.get("escalation_flags"))
+            op["new_count"] = sum(1 for x in op_cases if x.get("officer_status") == "NEW")
+            best_lvl = "NONE"
+            for x in op_cases:
+                if sev_ord.get(x["final_level"], 0) > sev_ord.get(best_lvl, 0):
+                    best_lvl = x["final_level"]
+            op["highest_level"] = best_lvl
+            op["annual_review"] = db.compute_annual_review(op.get("open_date"))
 
         self.send_json({
             "summary": summary,
+            "nationwide_total_operators": 1201,
             "complaints": filtered,
             "operators": ops,
             "agencies": db.AGENCIES,
             "behavior_codes": db.BEHAVIOR_CODES,
             "level_meta": db.LEVEL_META,
+            "visit_stats": db.compute_visit_stats(),
         })
 
     def handle_officer_complaint_detail(self, cid):

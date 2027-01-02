@@ -44,7 +44,7 @@ PROVINCES_77 = [
     {"id": "roi-et", "name": "ร้อยเอ็ด", "region": "ภาคตะวันออกเฉียงเหนือ"},
     {"id": "yasothon", "name": "ยโสธร", "region": "ภาคตะวันออกเฉียงเหนือ"},
     {"id": "amnat-charoen", "name": "อำนาจเจริญ", "region": "ภาคตะวันออกเฉียงเหนือ"},
-    {"id": "nakhon-ratchasima", "name": "นครราชสีมา", "region": "ภาคตะวันออกเฉียงเหนือ"},
+    {"id": "nakhon-ratchasima", "name": "นครราชสีมา", "region": "ภาคตะวันออกเฉียงเหนือ", "pilot": True},
     {"id": "buriram", "name": "บุรีรัมย์", "region": "ภาคตะวันออกเฉียงเหนือ"},
     {"id": "surin", "name": "สุรินทร์", "region": "ภาคตะวันออกเฉียงเหนือ"},
     {"id": "sisaket", "name": "ศรีสะเกษ", "region": "ภาคตะวันออกเฉียงเหนือ"},
@@ -60,7 +60,7 @@ PROVINCES_77 = [
     {"id": "nakhon-pathom", "name": "นครปฐม", "region": "ภาคกลาง"},
     {"id": "nonthaburi", "name": "นนทบุรี", "region": "ภาคกลาง"},
     {"id": "pathum-thani", "name": "ปทุมธานี", "region": "ภาคกลาง"},
-    {"id": "bangkok", "name": "กรุงเทพมหานคร", "region": "ภาคกลาง"},
+    {"id": "bangkok", "name": "กรุงเทพมหานคร", "region": "ภาคกลาง", "pilot": True},
     {"id": "samut-prakan", "name": "สมุทรปราการ", "region": "ภาคกลาง"},
     {"id": "samut-sakhon", "name": "สมุทรสาคร", "region": "ภาคกลาง"},
     {"id": "samut-songkhram", "name": "สมุทรสงคราม", "region": "ภาคกลาง"},
@@ -83,9 +83,9 @@ PROVINCES_77 = [
     {"id": "krabi", "name": "กระบี่", "region": "ภาคใต้"},
     {"id": "nakhon-si-thammarat", "name": "นครศรีธรรมราช", "region": "ภาคใต้", "pilot": True},
     {"id": "trang", "name": "ตรัง", "region": "ภาคใต้"},
-    {"id": "phatthalung", "name": "พัทลุง", "region": "ภาคใต้"},
+    {"id": "phatthalung", "name": "พัทลุง", "region": "ภาคใต้", "pilot": True},
     {"id": "satun", "name": "สตูล", "region": "ภาคใต้"},
-    {"id": "songkhla", "name": "สงขลา", "region": "ภาคใต้"},
+    {"id": "songkhla", "name": "สงขลา", "region": "ภาคใต้", "pilot": True},
     {"id": "pattani", "name": "ปัตตานี", "region": "ภาคใต้"},
     {"id": "yala", "name": "ยะลา", "region": "ภาคใต้"},
     {"id": "narathiwat", "name": "นราธิวาส", "region": "ภาคใต้"},
@@ -543,6 +543,17 @@ SEED_OPERATORS = [
         "open_date": "2022-11-10",
         "license_status": "active",
     },
+    {
+        "code": "PICO-93-006",
+        "name": "บจก. พัทลุง สินเชื่อชุมชน",
+        "license_type": "pico",
+        "license_no": "พกพ.93/2565",
+        "province_id": "phatthalung",
+        "province_name": "พัทลุง",
+        "district": "เมืองพัทลุง",
+        "open_date": "2022-01-18",
+        "license_status": "active",
+    },
 ]
 
 THAI_TZ = datetime.timezone(datetime.timedelta(hours=7))
@@ -932,6 +943,8 @@ def init_db(force_reset=False):
             complainant_phone TEXT,
             complainant_id_masked TEXT,
             complainant_address TEXT,
+            complainant_work_address TEXT,
+            structured_details TEXT DEFAULT '{}',
             pdpa_consent INTEGER DEFAULT 1,
             signoff_name TEXT,
             signoff_timestamp TEXT,
@@ -994,6 +1007,17 @@ def init_db(force_reset=False):
             dispatched_at TEXT,
             UNIQUE(complaint_id, agency_name),
             FOREIGN KEY (complaint_id) REFERENCES complaints(id)
+        )
+    """)
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS page_visits (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            visitor_id TEXT NOT NULL,
+            page TEXT NOT NULL,
+            device_type TEXT DEFAULT 'desktop',
+            event_type TEXT DEFAULT 'visit',
+            created_at TEXT NOT NULL
         )
     """)
 
@@ -1289,3 +1313,284 @@ def generate_tracking_id(conn):
             return tid
         cnt += 1
     return f"TRK-{year_th}-{random.randint(100000, 999999)}"
+
+
+# ==================== CITIZEN-SAFE ISSUE MAPPING (NO Rxx/Yxx/Gxx EXPOSED) ====================
+CITIZEN_ISSUE_OPTIONS = [
+    {"slug": "over_interest", "group": "ดอกเบี้ย ค่าธรรมเนียม และยอดเงิน", "internal_code": "R02", "label": "คิดดอกเบี้ย ค่าปรับ หรือค่าธรรมเนียมเกินเกณฑ์ / หักดอกล่วงหน้า"},
+    {"slug": "bundled_fee", "group": "ดอกเบี้ย ค่าธรรมเนียม และยอดเงิน", "internal_code": "R03", "label": "บังคับซื้อบริการเสริมหรือค่าธรรมเนียมแฝง (เช่น ข่าวสาร คูปอง ค่าขยายเวลา)"},
+    {"slug": "auto_transfer", "group": "ดอกเบี้ย ค่าธรรมเนียม และยอดเงิน", "internal_code": "R04", "label": "โอนเงินเข้าบัญชีโดยไม่ได้ตกลง หรือให้โอนคืนเข้าบัญชีบุคคลธรรมดา"},
+    {"slug": "unclear_rate", "group": "ดอกเบี้ย ค่าธรรมเนียม และยอดเงิน", "internal_code": "Y02", "label": "แจ้งอัตราดอกเบี้ยและค่าธรรมเนียมไม่ชัดเจน"},
+    {"slug": "threat_collection", "group": "การทวงหนี้และพฤติกรรมแอป", "internal_code": "R07", "label": "ทวงหนี้ข่มขู่ ดูหมิ่น ใช้ความรุนแรง หรือโทรทวงถี่ผิดปกติ"},
+    {"slug": "shame_third_party", "group": "การทวงหนี้และพฤติกรรมแอป", "internal_code": "R06", "label": "โทรทวงหนี้หรือส่งข้อความประจานญาติ เพื่อนร่วมงาน หรือบุคคลอื่น"},
+    {"slug": "app_permission", "group": "การทวงหนี้และพฤติกรรมแอป", "internal_code": "R05", "label": "แอปพลิเคชันขอเข้าถึงสมุดโทรศัพท์ รูปภาพ หรือตำแหน่งเกินจำเป็น"},
+    {"slug": "online_deception", "group": "การทวงหนี้และพฤติกรรมแอป", "internal_code": "R08", "label": "โฆษณาหรือแจ้งเงื่อนไขออนไลน์บิดเบือน ไม่ตรงกับที่เรียกเก็บจริง"},
+    {"slug": "out_of_area", "group": "สัญญา เอกสาร และพื้นที่ให้บริการ", "internal_code": "R01", "label": "ให้บริการ/ปล่อยกู้นอกเขตจังหวัดที่ได้รับอนุญาต"},
+    {"slug": "no_contract_copy", "group": "สัญญา เอกสาร และพื้นที่ให้บริการ", "internal_code": "Y01", "label": "ไม่ได้รับคู่ฉบับสัญญาเงินกู้ หรือรายการในสัญญาไม่ครบถ้วน"},
+    {"slug": "unfair_contract", "group": "สัญญา เอกสาร และพื้นที่ให้บริการ", "internal_code": "R09", "label": "เงื่อนไขในสัญญาเอาเปรียบหรือไม่เป็นธรรม"},
+    {"slug": "no_receipt", "group": "สัญญา เอกสาร และพื้นที่ให้บริการ", "internal_code": "Y03", "label": "ไม่ได้รับใบแจ้งหนี้หรือใบเสร็จรับเงินหลังชำระหนี้"},
+    {"slug": "unclear_ad", "group": "สัญญา เอกสาร และพื้นที่ให้บริการ", "internal_code": "Y05", "label": "โฆษณาไม่ชัดเจนหรืออาจทำให้เข้าใจผิด"},
+    {"slug": "nominee_network", "group": "สัญญา เอกสาร และพื้นที่ให้บริการ", "internal_code": "R10", "label": "สงสัยว่าหลายบริษัทหรือแอปเป็นเครือข่ายเดียวกัน / ใช้ทีมทวงเดียวกัน"},
+    {"slug": "no_reply_15d", "group": "การบริการและขอความช่วยเหลือ", "internal_code": "Y04", "label": "ร้องเรียนกับบริษัทแล้วไม่ได้รับคำตอบภายใน 15 วัน"},
+    {"slug": "general_service", "group": "การบริการและขอความช่วยเหลือ", "internal_code": "G01", "label": "ปัญหาบริการทั่วไป (ตอบช้า พูดจาไม่สุภาพ ขอยอดตรวจสอบ)"},
+    {"slug": "debt_mediation", "group": "การบริการและขอความช่วยเหลือ", "internal_code": "G02", "label": "ประสบปัญหาสภาพคล่อง ต้องการคำปรึกษาหรือไกล่เกลี่ยปรับโครงสร้างหนี้"},
+]
+
+SLUG_TO_INTERNAL = {it["slug"]: it["internal_code"] for it in CITIZEN_ISSUE_OPTIONS}
+INTERNAL_TO_CITIZEN_LABEL = {it["internal_code"]: it["label"] for it in CITIZEN_ISSUE_OPTIONS}
+INTERNAL_TO_CITIZEN_LABEL["U01"] = "ผู้ให้กู้ออนไลน์หรือนอกระบบที่อาจไม่มีใบอนุญาต"
+INTERNAL_TO_CITIZEN_LABEL["Y06"] = "อยู่ระหว่างเจ้าหน้าที่ตรวจสอบเอกสารประกอบจากผู้ประกอบการ"
+
+
+def get_citizen_issue_options():
+    """Return plain Thai grouped options + helpful evidence guidelines with zero internal codes or risk colors."""
+    out = []
+    for it in CITIZEN_ISSUE_OPTIONS:
+        info = BEHAVIOR_CODES.get(it["internal_code"], {})
+        guidelines = list(info.get("evidence_checklist") or [])
+        for extra in ("บทสนทนาในไลน์ (LINE Chat)", "ใบแจ้งความ / บันทึกประจำวัน (ถ้ามี)"):
+            if extra not in guidelines:
+                guidelines.append(extra)
+        out.append({
+            "slug": it["slug"],
+            "group": it["group"],
+            "label": it["label"],
+            "guidelines": guidelines,
+        })
+    return out
+
+
+def get_citizen_evidence_guide(is_licensed, is_in_province, selected_slugs, narrative="", other_issue=""):
+    """
+    Silently runs backend screening on selected issues + narrative + 'other_issue' to generate
+    tailored, citizen-safe document recommendations (ZERO Rxx/Yxx/Gxx codes or risk colors exposed).
+    """
+    user_codes = [SLUG_TO_INTERNAL[s] for s in (selected_slugs or []) if s in SLUG_TO_INTERNAL]
+    combined_text = f"{other_issue or ''} {narrative or ''}".strip()
+    triage = analyze_triage(
+        is_licensed=is_licensed,
+        is_in_province=is_in_province,
+        user_selected_codes=user_codes,
+        narrative=combined_text,
+    )
+    all_codes = list(triage["user_selected_codes"])
+    for ac in triage["ai_detected_additional_codes"]:
+        if ac not in all_codes:
+            all_codes.append(ac)
+    if not is_licensed and "U01" not in all_codes:
+        all_codes.insert(0, "U01")
+    if is_licensed and not is_in_province and "R01" not in all_codes:
+        all_codes.insert(0, "R01")
+
+    primary = []
+    seen = set()
+    for code in all_codes:
+        info = BEHAVIOR_CODES.get(code)
+        if not info:
+            continue
+        for item in (info.get("evidence_checklist") or []):
+            if item not in seen:
+                seen.add(item)
+                primary.append(item)
+
+    if not primary:
+        primary = [
+            "สลิปโอนเงินรับจริงหรือสลิปชำระค่างวด (ถ้ามี)",
+            "สำเนาสัญญาเงินกู้หรือภาพหน้าจอเงื่อนไขสินเชื่อ",
+            "ภาพหน้าจอแชท LINE / ข้อความติดต่อกับผู้ให้กู้",
+        ]
+
+    supporting = [
+        x for x in [
+            "บทสนทนาในไลน์ (LINE Chat) หรือข้อความ SMS ที่เกี่ยวข้อง",
+            "ใบแจ้งความ / บันทึกประจำวัน และหลักฐานประกอบการแจ้งความ (กรณีมีการแจ้งความแล้ว)",
+        ] if x not in seen
+    ]
+
+    return {
+        "primary_docs": primary,
+        "supporting_docs": supporting,
+        "deadline_business_days": 7,
+        "official_notice": (
+            "กรณีเอกสารหลักฐานยังไม่ครบถ้วน ท่านสามารถส่งเรื่องร้องเรียนไว้ก่อนและนำส่งหลักฐานเพิ่มเติมผ่านหน้า "
+            "“ติดตามสถานะเคส” ได้ภายใน 7 วันทำการ นับแต่วันที่ยื่นเรื่อง (ตามหลักเกณฑ์ พ.ร.บ. การอำนวยความสะดวกฯ) "
+            "หากพ้นกำหนดเวลาดังกล่าวยังไม่ได้รับเอกสารประกอบการพิจารณา ระบบขอสงวนสิทธิ์ยุติเรื่องชั่วคราว "
+            "โดยท่านสามารถยื่นเรื่องร้องเรียนเข้ามาใหม่ได้ทุกเมื่อเมื่อเตรียมหลักฐานพร้อมแล้ว"
+        ),
+    }
+
+
+def compute_annual_review(open_date_str):
+    """Calculate next annual license review anniversary for Officer Registry view."""
+    now = now_dt()
+    try:
+        od = datetime.datetime.strptime((open_date_str or "2022-01-15")[:10], "%Y-%m-%d").replace(tzinfo=THAI_TZ)
+    except Exception:
+        od = now
+    anniv = od.replace(year=now.year)
+    if anniv < now:
+        anniv = anniv.replace(year=now.year + 1)
+    days_left = (anniv - now).days
+    return {
+        "next_review_date": format_thai_date_only(anniv),
+        "days_until_review": days_left,
+        "review_due_soon": days_left <= 60,
+    }
+
+
+# ==================== OPERATOR SCREENING (NO 'AI' WORD) ====================
+def _norm_th_name(s):
+    s = (s or "").lower().strip()
+    for token in ("บริษัท", "บจก.", "บจก", "หจก.", "จำกัด", "(มหาชน)", "สินเชื่อ", "พิโกไฟแนนซ์", "พิโก", "pico", "finance", "แอปพลิเคชัน", "แอป", "app", " ", ".", "-"):
+        s = s.replace(token, "")
+    return s
+
+
+def screen_operators(query):
+    """Fuzzy-match user query against licensed Pico Finance operators (returns zero risk colors)."""
+    import difflib
+    q = (query or "").strip()
+    if not q:
+        return {"matched": False, "query": "", "matches": [], "message": "กรุณากรอกชื่อบริษัทหรือแอปปล่อยสินเชื่อ"}
+
+    conn = get_conn()
+    ops = [dict(r) for r in conn.execute("SELECT id, name, license_type, license_no, province_id, province_name, district, license_status FROM operators ORDER BY id ASC").fetchall()]
+    conn.close()
+
+    q_low = q.lower()
+    q_norm = _norm_th_name(q)
+    matches = []
+    for op in ops:
+        name_low = op["name"].lower()
+        lic_low = (op["license_no"] or "").lower()
+        n_norm = _norm_th_name(op["name"])
+
+        if q_low in name_low or q_low in lic_low or (len(q_norm) >= 2 and q_norm in n_norm):
+            score = 100 if q_low == name_low or q_low == lic_low else 92
+        else:
+            r1 = difflib.SequenceMatcher(None, q_low, name_low).ratio()
+            r2 = difflib.SequenceMatcher(None, q_norm, n_norm).ratio() if (q_norm and n_norm) else 0
+            score = int(max(r1, r2) * 100)
+
+        if score >= 52:
+            matches.append({
+                "id": op["id"],
+                "name": op["name"],
+                "license_type": op["license_type"],
+                "license_no": op["license_no"],
+                "province_id": op["province_id"],
+                "province_name": op["province_name"],
+                "district": op["district"],
+                "license_status": op["license_status"],
+                "match_score": score,
+            })
+
+    matches.sort(key=lambda x: -x["match_score"])
+    matched = len(matches) > 0
+    if matched:
+        best = matches[0]
+        msg = f"พบชื่อตรงกับบัญชีรายชื่อสินเชื่อพิโกไฟแนนซ์ (สินเชื่อรายย่อยระดับจังหวัดภายใต้การกำกับ): {best['name']} ({best['license_no']} · จังหวัด{best['province_name']})"
+    else:
+        msg = f"ไม่พบชื่อ “{q}” ในบัญชีรายชื่อผู้ประกอบธุรกิจสินเชื่อพิโกไฟแนนซ์ที่ได้รับอนุญาตจากกระทรวงการคลัง กรุณาโทรสายด่วน 1359"
+    return {"matched": matched, "query": q, "matches": matches[:5], "message": msg}
+
+
+# ==================== REAL VISITOR & USAGE STATISTICS ====================
+THAI_MONTHS = [
+    "", "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+    "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
+]
+
+
+def format_thai_date_only(dt):
+    return f"{dt.day} {THAI_MONTHS[dt.month]} {dt.year + 543}"
+
+
+def record_visit(visitor_id, page="home", device_type="desktop", event_type="visit"):
+    vid = (visitor_id or "anon")[:64]
+    pg = (page or "home")[:32]
+    dev = "mobile" if device_type == "mobile" else "desktop"
+    evt = (event_type or "visit")[:32]
+
+    now = now_dt()
+    now_s = iso_str(now)
+    conn = get_conn()
+    cur = conn.cursor()
+
+    # Deduplicate rapid accidental duplicate hits on the same page within 20 seconds
+    cutoff_dup = iso_str(now - datetime.timedelta(seconds=20))
+    if evt == "visit":
+        dup = cur.execute(
+            "SELECT 1 FROM page_visits WHERE visitor_id = ? AND page = ? AND event_type = 'visit' AND created_at >= ? LIMIT 1",
+            (vid, pg, cutoff_dup)
+        ).fetchone()
+        if dup:
+            conn.close()
+            return False
+
+    cur.execute(
+        "INSERT INTO page_visits (visitor_id, page, device_type, event_type, created_at) VALUES (?, ?, ?, ?, ?)",
+        (vid, pg, dev, evt, now_s)
+    )
+    conn.commit()
+    conn.close()
+    return True
+
+
+def compute_visit_stats():
+    now = now_dt()
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    # Thai week starts Monday (weekday() == 0)
+    week_start = (now - datetime.timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+
+    conn = get_conn()
+    total_visits = conn.execute("SELECT COUNT(*) FROM page_visits WHERE event_type = 'visit'").fetchone()[0]
+    monthly_visits = conn.execute("SELECT COUNT(*) FROM page_visits WHERE event_type = 'visit' AND created_at >= ?", (iso_str(month_start),)).fetchone()[0]
+    weekly_visits = conn.execute("SELECT COUNT(*) FROM page_visits WHERE event_type = 'visit' AND created_at >= ?", (iso_str(week_start),)).fetchone()[0]
+    today_visits = conn.execute("SELECT COUNT(*) FROM page_visits WHERE event_type = 'visit' AND created_at >= ?", (iso_str(today_start),)).fetchone()[0]
+    unique_visitors = conn.execute("SELECT COUNT(DISTINCT visitor_id) FROM page_visits WHERE event_type = 'visit'").fetchone()[0]
+    screenings_count = conn.execute("SELECT COUNT(*) FROM page_visits WHERE event_type = 'screen'").fetchone()[0]
+    complaints_submitted = conn.execute("SELECT COUNT(*) FROM complaints").fetchone()[0]
+
+    first_row = conn.execute("SELECT MIN(created_at) FROM page_visits").fetchone()[0]
+    first_dt = parse_dt(first_row) if first_row else now
+
+    by_page_rows = conn.execute("SELECT page, COUNT(*) AS cnt FROM page_visits WHERE event_type = 'visit' GROUP BY page ORDER BY cnt DESC").fetchall()
+    by_dev_rows = conn.execute("SELECT device_type, COUNT(*) AS cnt FROM page_visits WHERE event_type = 'visit' GROUP BY device_type").fetchall()
+
+    # Daily breakdown for last 7 days
+    recent_daily = []
+    for d_off in range(6, -1, -1):
+        day_dt = today_start - datetime.timedelta(days=d_off)
+        d_prefix = day_dt.strftime("%Y-%m-%d")
+        v_cnt = conn.execute("SELECT COUNT(*) FROM page_visits WHERE event_type = 'visit' AND created_at LIKE ?", (f"{d_prefix}%",)).fetchone()[0]
+        u_cnt = conn.execute("SELECT COUNT(DISTINCT visitor_id) FROM page_visits WHERE event_type = 'visit' AND created_at LIKE ?", (f"{d_prefix}%",)).fetchone()[0]
+        s_cnt = conn.execute("SELECT COUNT(*) FROM page_visits WHERE event_type = 'screen' AND created_at LIKE ?", (f"{d_prefix}%",)).fetchone()[0]
+        c_cnt = conn.execute("SELECT COUNT(*) FROM complaints WHERE created_at LIKE ?", (f"{d_prefix}%",)).fetchone()[0]
+        recent_daily.append({
+            "date": d_prefix,
+            "date_th": format_thai_date_only(day_dt),
+            "visits": v_cnt,
+            "unique_visitors": u_cnt,
+            "screenings": s_cnt,
+            "complaints": c_cnt,
+        })
+    conn.close()
+
+    return {
+        "as_of_th": format_thai_date_only(now),
+        "first_visit_th": format_thai_date_only(first_dt),
+        "month_th": f"{THAI_MONTHS[now.month]} {now.year + 543}",
+        "week_start_th": f"วันจันทร์ที่ {format_thai_date_only(week_start)}",
+        "total_visits": total_visits,
+        "monthly_visits": monthly_visits,
+        "weekly_visits": weekly_visits,
+        "today_visits": today_visits,
+        "unique_visitors": unique_visitors,
+        "screenings_count": screenings_count,
+        "complaints_submitted": complaints_submitted,
+        "by_page": {r["page"]: r["cnt"] for r in by_page_rows},
+        "by_device": {r["device_type"]: r["cnt"] for r in by_dev_rows},
+        "recent_daily": recent_daily,
+    }

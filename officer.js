@@ -23,6 +23,8 @@
 
     const [loading, setLoading] = useState(false);
     const [dash, setDash] = useState(null);
+    const [viewMode, setViewMode] = useState("cases"); // "cases" (Case Management) | "registry" (ทะเบียนผู้ประกอบการ)
+    const [statsModalOpen, setStatsModalOpen] = useState(false);
     const [levelFilter, setLevelFilter] = useState("ALL");
     const [searchQ, setSearchQ] = useState("");
     const [selectedId, setSelectedId] = useState(null);
@@ -291,6 +293,15 @@
               <p className="text-xs sm:text-sm text-blue-100">ผู้ใช้งาน: <b>${authedName}</b> · ทั้งหมด ${sum.total} เคส · ยกระดับอัตโนมัติ (ESC): ${sum.escalated} เคส · รอหลักฐานเพิ่ม: ${sum.needs_evidence} เคส</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                id="btn-open-visitor-stats"
+                type="button"
+                onClick=${() => setStatsModalOpen(true)}
+                className="px-3 py-2 rounded-xl bg-white/10 border border-white/25 text-blue-100 font-bold text-xs hover:bg-white/20"
+                title="ดูสถิติผู้เข้าชมและการใช้งานจริง"
+              >
+                สถิติผู้เข้าชม (${dash?.visit_stats ? Number(dash.visit_stats.total_visits || 0).toLocaleString("th-TH") : "0"})
+              </button>
               <button onClick=${() => loadDashboard(levelFilter, searchQ, true)} className="px-3.5 py-2 rounded-xl bg-white text-navy-900 font-bold text-xs hover:bg-blue-50">
                 รีเฟรชข้อมูล
               </button>
@@ -334,45 +345,171 @@
           </div>
         </section>
 
-        <!-- AUTO-ESCALATION LAYER 2 SIMULATOR PANEL -->
-        <section className="rounded-2xl bg-white border-2 border-indigo-200 p-4 shadow-xs space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm sm:text-base font-extrabold text-navy-900">⚡ จำลองระบบ Auto-Escalation ชั้นที่ 2 (ทดสอบยกระดับ 🟡 → 🔴 อัตโนมัติ)</h2>
-              <p className="text-xs text-slate-600">เลือกบริษัทและกดปุ่มกฎ ESC เพื่อจำลองเงื่อนไขจากฐานข้อมูลจริง พร้อมติดป้ายเหตุผลอัตโนมัติใน Dashboard</p>
-            </div>
-            <select
-              id="esc-operator-select"
-              value=${escOpId}
-              onChange=${e => setEscOpId(e.target.value)}
-              className="min-h-[40px] rounded-xl border border-slate-300 px-3 text-xs font-bold bg-slate-50"
-            >
-              ${(dash?.operators || []).map(op => html`
-                <option key=${op.id} value=${op.id}>${op.name} (${op.province_name})</option>
-              `)}
-            </select>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button id="sim-esc-01-btn" disabled=${simBusy} onClick=${() => triggerEscalationSim("ESC-01")} className="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-300 text-red-800 text-xs font-bold disabled:opacity-50">
-              ทดสอบ ESC-01 (ร้องซ้ำ ≥3 ราย/30 วัน)
-            </button>
-            <button id="sim-esc-02-btn" disabled=${simBusy} onClick=${() => triggerEscalationSim("ESC-02")} className="px-3.5 py-2 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-300 text-orange-800 text-xs font-bold disabled:opacity-50">
-              ทดสอบ ESC-02 (เคยเตือนใน 12 เดือน)
-            </button>
-            <button id="sim-esc-03a-btn" disabled=${simBusy} onClick=${() => triggerEscalationSim("ESC-03", "A_ENOTICE")} className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-400 text-amber-900 text-xs font-bold disabled:opacity-50">
-              ทดสอบ ESC-03A (e-Notice 7+3 วัน · จบใน 15 วัน)
-            </button>
-            <button id="sim-esc-03b-btn" disabled=${simBusy} onClick=${() => triggerEscalationSim("ESC-03", "B_POST")} className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-400 text-amber-900 text-xs font-bold disabled:opacity-50">
-              ทดสอบ ESC-03B (ไปรษณีย์ 10+5 วัน · แจ้ง ปชช. วันที่ 12–13)
-            </button>
-            <button id="sim-esc-05-btn" disabled=${simBusy} onClick=${() => triggerEscalationSim("ESC-05")} className="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-300 text-purple-800 text-xs font-bold disabled:opacity-50">
-              ทดสอบ ESC-05 (ผิด ≥3 รหัสใน 60 วัน)
-            </button>
-          </div>
-        </section>
+        <!-- 2-MODE OFFICER WORKSPACE SWITCHER -->
+        <div className="flex flex-wrap items-center gap-2 bg-white rounded-2xl border border-slate-200 p-2 shadow-xs">
+          <button
+            id="officer-subtab-cases"
+            type="button"
+            onClick=${() => setViewMode("cases")}
+            className=${`px-4 py-2.5 rounded-xl text-sm font-extrabold transition ${viewMode === "cases" ? "bg-brand-600 text-white shadow-xs" : "text-slate-600 hover:bg-slate-100"}`}
+          >
+            Case Management (${sum.total})
+          </button>
+          <button
+            id="officer-subtab-registry"
+            type="button"
+            onClick=${() => setViewMode("registry")}
+            className=${`px-4 py-2.5 rounded-xl text-sm font-extrabold transition ${viewMode === "registry" ? "bg-brand-600 text-white shadow-xs" : "text-slate-600 hover:bg-slate-100"}`}
+          >
+            ทะเบียนผู้ประกอบการ (${Number(dash?.nationwide_total_operators || 1201).toLocaleString("th-TH")} ราย)
+          </button>
+        </div>
 
-        <!-- MAIN WORKSPACE: QUEUE (LEFT) + CASE DOSSIER (RIGHT) -->
-        <div className="grid lg:grid-cols-12 gap-5 items-start">
+        ${viewMode === "registry" && html`
+          <!-- REGISTRY VIEW (ทะเบียนผู้ประกอบการ) -->
+          <section className="rounded-2xl bg-white border border-slate-200 shadow-xs p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-extrabold text-navy-900">ทะเบียนผู้ประกอบการ (${Number(dash?.nationwide_total_operators || 1201).toLocaleString("th-TH")} รายทั่วประเทศ)</h2>
+                <p className="text-xs text-slate-600">แสดงรายชื่อผู้ประกอบการทั้งหมดในฐานข้อมูล พร้อมระดับสัญญาณไฟ ทบทวนใบอนุญาตประจำปี และส่งออกรายบริษัท</p>
+              </div>
+              <div className="flex flex-wrap gap-2 text-xs">
+                <span className="px-3 py-1 rounded-full bg-brand-50 border border-brand-200 text-brand-800 font-bold">จดทะเบียนทั่วประเทศ: 1,201 ราย</span>
+                <span className="px-3 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-900 font-bold">
+                  ใกล้ทบทวนใบอนุญาต (≤60 วัน): ${(dash?.operators || []).filter(o => o.annual_review?.review_due_soon).length} ราย
+                </span>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr className="bg-slate-100 text-navy-900">
+                    <th className="border-b border-slate-200 px-3 py-2.5">ชื่อบริษัท / เลขใบอนุญาต</th>
+                    <th className="border-b border-slate-200 px-3 py-2.5">จังหวัดอนุญาต</th>
+                    <th className="border-b border-slate-200 px-3 py-2.5 text-center">ระดับไฟ</th>
+                    <th className="border-b border-slate-200 px-3 py-2.5">เคส / ESC</th>
+                    <th className="border-b border-slate-200 px-3 py-2.5">ทบทวนใบอนุญาตประจำปี</th>
+                    <th className="border-b border-slate-200 px-3 py-2.5 text-right">การจัดการ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${(dash?.operators || []).map(op => {
+                    const dotColor = {
+                      BLACK: "bg-slate-900 ring-slate-300",
+                      RED: "bg-red-600 ring-red-200",
+                      YELLOW: "bg-amber-400 ring-amber-200",
+                      GREEN: "bg-emerald-500 ring-emerald-200",
+                      NONE: "bg-emerald-500 ring-emerald-200",
+                    }[op.highest_level] || "bg-emerald-500 ring-emerald-200";
+                    const dotTitle = {
+                      BLACK: "นอกระบบ",
+                      RED: "แดง",
+                      YELLOW: "เหลือง",
+                      GREEN: "เขียว",
+                      NONE: "เขียว",
+                    }[op.highest_level] || "เขียว";
+                    const rev = op.annual_review || {};
+                    return html`
+                      <tr key=${op.id} className="border-b border-slate-100 hover:bg-slate-50">
+                        <td className="px-3 py-3">
+                          <div className="font-extrabold text-navy-900 flex flex-wrap items-center gap-1.5">
+                            <span>${op.name}</span>
+                            ${op.new_count > 0 && html`<span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-extrabold">NEW</span>`}
+                          </div>
+                          <div className="text-xs text-slate-500">${op.license_no} · ${op.license_type === "pico_plus" ? "พิโกพลัส" : "พิโกไฟแนนซ์"}</div>
+                        </td>
+                        <td className="px-3 py-3 font-semibold text-slate-700">${op.province_name}</td>
+                        <td className="px-3 py-3 text-center">
+                          <span
+                            className=${`inline-block w-4 h-4 rounded-full ring-4 ${dotColor}`}
+                            title=${dotTitle}
+                            aria-label=${dotTitle}
+                          ></span>
+                        </td>
+                        <td className="px-3 py-3">
+                          <span className="font-bold text-navy-900">${op.case_count || 0} เคส</span>
+                          ${op.escalated_count > 0 && html`<span className="ml-1.5 px-2 py-0.5 rounded bg-red-100 text-red-800 text-[11px] font-bold">⚡ ESC ${op.escalated_count}</span>`}
+                        </td>
+                        <td className="px-3 py-3 text-xs">
+                          <div className="font-semibold text-slate-800">${rev.next_review_date || "-"}</div>
+                          ${rev.review_due_soon ? html`
+                            <span className="inline-block mt-0.5 px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">ใกล้ครบกำหนด (เหลือ ${rev.days_until_review} วัน)</span>
+                          ` : html`
+                            <span className="text-slate-500 text-[11px]">เหลือ ${rev.days_until_review ?? "-"} วัน</span>
+                          `}
+                        </td>
+                        <td className="px-3 py-3 text-right">
+                          <div className="inline-flex flex-wrap justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick=${() => {
+                                setSearchQ(op.name);
+                                setLevelFilter("ALL");
+                                setViewMode("cases");
+                                loadDashboard("ALL", op.name, false);
+                              }}
+                              className="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold"
+                            >
+                              เปิดคิวเคส
+                            </button>
+                            <a
+                              href=${`/api/officer/operators/${op.id}/export-csv`}
+                              className="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold"
+                            >
+                              Excel/CSV
+                            </a>
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        `}
+
+        ${viewMode === "cases" && html`
+          <!-- AUTO-ESCALATION LAYER 2 SIMULATOR PANEL -->
+          <section className="rounded-2xl bg-white border-2 border-indigo-200 p-4 shadow-xs space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm sm:text-base font-extrabold text-navy-900">⚡ จำลองระบบ Auto-Escalation ชั้นที่ 2 (ทดสอบยกระดับ 🟡 → 🔴 อัตโนมัติ)</h2>
+                <p className="text-xs text-slate-600">เลือกบริษัทและกดปุ่มกฎ ESC เพื่อจำลองเงื่อนไขจากฐานข้อมูลจริง พร้อมติดป้ายเหตุผลอัตโนมัติใน Dashboard</p>
+              </div>
+              <select
+                id="esc-operator-select"
+                value=${escOpId}
+                onChange=${e => setEscOpId(e.target.value)}
+                className="min-h-[40px] rounded-xl border border-slate-300 px-3 text-xs font-bold bg-slate-50"
+              >
+                ${(dash?.operators || []).map(op => html`
+                  <option key=${op.id} value=${op.id}>${op.name} (${op.province_name})</option>
+                `)}
+              </select>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button id="sim-esc-01-btn" disabled=${simBusy} onClick=${() => triggerEscalationSim("ESC-01")} className="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-300 text-red-800 text-xs font-bold disabled:opacity-50">
+                ทดสอบ ESC-01 (ร้องซ้ำ ≥3 ราย/30 วัน)
+              </button>
+              <button id="sim-esc-02-btn" disabled=${simBusy} onClick=${() => triggerEscalationSim("ESC-02")} className="px-3.5 py-2 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-300 text-orange-800 text-xs font-bold disabled:opacity-50">
+                ทดสอบ ESC-02 (เคยเตือนใน 12 เดือน)
+              </button>
+              <button id="sim-esc-03a-btn" disabled=${simBusy} onClick=${() => triggerEscalationSim("ESC-03", "A_ENOTICE")} className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-400 text-amber-900 text-xs font-bold disabled:opacity-50">
+                ทดสอบ ESC-03A (e-Notice 7+3 วัน · จบใน 15 วัน)
+              </button>
+              <button id="sim-esc-03b-btn" disabled=${simBusy} onClick=${() => triggerEscalationSim("ESC-03", "B_POST")} className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-400 text-amber-900 text-xs font-bold disabled:opacity-50">
+                ทดสอบ ESC-03B (ไปรษณีย์ 10+5 วัน · แจ้ง ปชช. วันที่ 12–13)
+              </button>
+              <button id="sim-esc-05-btn" disabled=${simBusy} onClick=${() => triggerEscalationSim("ESC-05")} className="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-300 text-purple-800 text-xs font-bold disabled:opacity-50">
+                ทดสอบ ESC-05 (ผิด ≥3 รหัสใน 60 วัน)
+              </button>
+            </div>
+          </section>
+
+          <!-- MAIN WORKSPACE: QUEUE (LEFT) + CASE DOSSIER (RIGHT) -->
+          <div className="grid lg:grid-cols-12 gap-5 items-start">
           <!-- LEFT: URGENT-FIRST CASE QUEUE -->
           <div className="lg:col-span-5 xl:col-span-4 space-y-3">
             <div className="flex gap-2">
@@ -478,7 +615,7 @@
                         <div className="flex flex-wrap items-center gap-2">
                           <span id="dossier-tracking-id" className="text-xl font-extrabold text-brand-700">${detail.tracking_id}</span>
                           <span className=${`px-3 py-1 rounded-full text-xs font-extrabold ${st.pill}`}>${st.label}</span>
-                          ${detail.officer_override && html`<span className="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-bold">Human-in-the-Loop Override</span>`}
+                          ${detail.officer_override && html`<span className="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-bold">ปรับระดับโดยเจ้าหน้าที่</span>`}
                         </div>
                         <h2 className="text-lg font-extrabold text-navy-900 mt-1">${detail.operator_name}</h2>
                         <div className="text-xs text-slate-600">
@@ -516,49 +653,60 @@
                       <div className="text-xs font-extrabold text-brand-800">คำเล่าเหตุการณ์จากผู้ร้องเรียน:</div>
                       <div className="text-slate-800">${detail.narrative || "-"}</div>
                     </div>
+
+                    ${detail.structured_details && Object.values(detail.structured_details).some(v => v && (!Array.isArray(v) || v.length)) && html`
+                      <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs space-y-1.5">
+                        <div className="font-extrabold text-navy-900">รายละเอียดทางการเงินและคำขอตามแบบฟอร์มคำร้อง:</div>
+                        ${detail.structured_details.transfer_datetime && html`<div><b>วันเวลารับโอน:</b> ${detail.structured_details.transfer_datetime} · <b>รับจริง:</b> ${detail.structured_details.actual_received || "-"} บาท</div>`}
+                        ${(detail.structured_details.receiver_bank || detail.structured_details.sender_bank) && html`<div><b>บัญชีผู้กู้:</b> ${detail.structured_details.receiver_bank || "-"} · <b>บัญชีผู้โอน:</b> ${detail.structured_details.sender_bank || "-"}</div>`}
+                        ${(detail.structured_details.billed_total || detail.structured_details.hidden_fee_desc) && html`<div><b>ยอดเรียกเก็บ:</b> ${detail.structured_details.billed_total || "-"} (${detail.structured_details.due_date_text || "-"}) · <b>ค่าแฝง:</b> ${detail.structured_details.hidden_fee_desc || "-"}</div>`}
+                        ${detail.complainant_work_address && html`<div><b>ที่อยู่ที่ทำงานผู้ร้อง:</b> ${detail.complainant_work_address}</div>`}
+                      </div>
+                    `}
                   </div>
 
-                  <!-- HYBRID AI SAFETY NET & 5-FACTOR ASSESSMENT -->
-                  <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-3">
-                    <h3 className="text-sm font-extrabold text-navy-900">🤖 ผลการประเมินจาก Hybrid AI Safety Net (5 ปัจจัยความเสี่ยง)</h3>
-                    <div className="grid sm:grid-cols-2 gap-2.5 text-xs">
-                      <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-                        <span className="text-slate-500">รหัสที่ประชาชนเลือก:</span> <b>${(detail.user_selected_codes || []).join(", ") || "-"}</b>
-                      </div>
-                      <div className="p-2.5 rounded-lg bg-indigo-50 border border-indigo-200">
-                        <span className="text-indigo-700">รหัสที่ AI ตรวจพบเพิ่ม:</span> <b>${(detail.ai_detected_codes || []).join(", ") || "ไม่มี"}</b>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                      ${Object.entries(FACTOR_TH).map(([k, info]) => html`
-                        <div key=${k} className="rounded-lg bg-slate-50 border border-slate-200 p-2">
-                          <div className="text-slate-500 text-[11px]">${info.label}</div>
-                          <div className="font-bold text-navy-900 mt-0.5">${ff[k] || "-"}</div>
+                  <!-- COLLAPSIBLE AI SAFETY NET DETAILS (CLEAN FOR OFFICERS) -->
+                  <details className="rounded-2xl bg-white border border-slate-200 p-4">
+                    <summary className="text-xs sm:text-sm font-extrabold text-navy-900 cursor-pointer flex items-center justify-between gap-2">
+                      <span>รายละเอียดผลการคัดกรองเบื้องต้นโดยระบบอัตโนมัติ ${(detail.ai_detected_codes || []).length > 0 ? `(ตรวจพบประเด็นเพิ่ม: ${detail.ai_detected_codes.join(", ")})` : "(คลิกเพื่อดูรายละเอียด 5 ปัจจัย)"}</span>
+                      <span className="text-xs text-brand-700 font-bold">เปิดดู ▼</span>
+                    </summary>
+                    <div className="mt-3 space-y-3 pt-3 border-t border-slate-100">
+                      <div className="grid sm:grid-cols-2 gap-2.5 text-xs">
+                        <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                          <span className="text-slate-500">รหัสที่ประชาชนเลือก:</span> <b>${(detail.user_selected_codes || []).join(", ") || "-"}</b>
                         </div>
-                      `)}
+                        <div className="p-2.5 rounded-lg bg-indigo-50 border border-indigo-200">
+                          <span className="text-indigo-700">รหัสที่ระบบตรวจพบเพิ่ม:</span> <b>${(detail.ai_detected_codes || []).join(", ") || "ไม่มี"}</b>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                        ${Object.entries(FACTOR_TH).map(([k, info]) => html`
+                          <div key=${k} className="rounded-lg bg-slate-50 border border-slate-200 p-2">
+                            <div className="text-slate-500 text-[11px]">${info.label}</div>
+                            <div className="font-bold text-navy-900 mt-0.5">${ff[k] || "-"}</div>
+                          </div>
+                        `)}
+                      </div>
+                      <div className="text-xs text-slate-700"><b>เหตุผลประกอบการจัดระดับ:</b> ${detail.triage?.reason || "-"}</div>
                     </div>
-                    <div className="text-xs text-slate-700"><b>เหตุผล AI:</b> ${detail.triage?.reason || "-"}</div>
-                    <details className="text-xs">
-                      <summary className="font-bold text-brand-700 cursor-pointer">แสดง JSON สำนวน AI Safety Net</summary>
-                      <pre className="json-box mt-2">${JSON.stringify(detail.triage || {}, null, 2)}</pre>
-                    </details>
-                  </div>
+                  </details>
 
-                  <!-- HUMAN-IN-THE-LOOP REVIEW & COLOR OVERRIDE -->
+                  <!-- การพิจารณาและยืนยันระดับความเสี่ยงโดยเจ้าหน้าที่ (FORMAL THAI) -->
                   <div className="rounded-2xl bg-white border-2 border-indigo-200 p-5 space-y-3">
-                    <h3 className="text-sm font-extrabold text-navy-900">👤 Human-in-the-Loop: ยืนยันหรือปรับระดับสี (บันทึก Audit Log)</h3>
+                    <h3 className="text-sm font-extrabold text-navy-900">การพิจารณาและยืนยันระดับความเสี่ยงโดยเจ้าหน้าที่</h3>
                     <div className="grid sm:grid-cols-3 gap-3">
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">เลือกสีหากต้องการปรับ (Override)</label>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">ระดับความเสี่ยงที่พิจารณา</label>
                         <select id="hitl-level-select" value=${overrideLevel} onChange=${e => setOverrideLevel(e.target.value)} className="w-full min-h-[42px] rounded-xl border border-slate-300 px-3 text-sm font-bold bg-white">
-                          <option value="BLACK">⚫ BLACK (นอกระบบ / U01)</option>
-                          <option value="RED">🔴 RED (ความเสี่ยงสูง)</option>
-                          <option value="YELLOW">🟡 YELLOW (ความเสี่ยงปานกลาง)</option>
-                          <option value="GREEN">🟢 GREEN (ความเสี่ยงต่ำ)</option>
+                          <option value="BLACK">⚫ นอกระบบ / ไม่มีใบอนุญาต</option>
+                          <option value="RED">🔴 ความเสี่ยงสูง (แดง)</option>
+                          <option value="YELLOW">🟡 ความเสี่ยงปานกลาง (เหลือง)</option>
+                          <option value="GREEN">🟢 ความเสี่ยงต่ำ (เขียว)</option>
                         </select>
                       </div>
                       <div className="sm:col-span-2">
-                        <label className="block text-xs font-bold text-slate-700 mb-1">เหตุผลประกอบการยืนยัน / ปรับสี (บังคับเมื่อปรับสี)</label>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">เหตุผลประกอบการพิจารณา (จำเป็นต้องระบุเมื่อปรับเปลี่ยนระดับสี)</label>
                         <input id="hitl-reason-input" type="text" value=${reviewReason} onInput=${e => setReviewReason(e.target.value)} placeholder="เช่น ตรวจพบสัญญาเอาเปรียบชัดเจน หรือเอกสารเพียงพอ..." className="w-full min-h-[42px] rounded-xl border border-slate-300 px-3 text-sm" />
                       </div>
                     </div>
@@ -568,10 +716,10 @@
                     </label>
                     <div className="flex flex-wrap gap-2">
                       <button id="hitl-confirm-btn" disabled=${savingReview} onClick=${() => submitHumanReview("CONFIRM")} className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">
-                        ยืนยันสีปัจจุบัน (${detail.final_level})
+                        ยืนยันระดับความเสี่ยงปัจจุบัน
                       </button>
                       <button id="hitl-override-btn" disabled=${savingReview} onClick=${() => submitHumanReview("OVERRIDE")} className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">
-                        ปรับสีตามที่เลือก & บันทึก Audit Log
+                        บันทึกการปรับระดับความเสี่ยง
                       </button>
                     </div>
                   </div>
@@ -669,15 +817,17 @@
                     </form>
                   </div>
 
-                  <!-- IMMUTABLE AUDIT LOG -->
-                  <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-3">
-                    <h3 className="text-sm font-extrabold text-navy-900">📜 ประวัติการตรวจสอบและยกระดับสี (Audit Log)</h3>
-                    <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                  <!-- COLLAPSIBLE AUDIT LOG (FOR GOVERNANCE & LEGAL REVIEW) -->
+                  <details className="rounded-2xl bg-white border border-slate-200 p-4">
+                    <summary className="text-xs sm:text-sm font-extrabold text-navy-900 cursor-pointer flex items-center justify-between gap-2">
+                      <span>ประวัติการดำเนินการย้อนหลังเพื่อการตรวจสอบ (${(detail.audit_logs || []).length} รายการ)</span>
+                      <span className="text-xs text-brand-700 font-bold">เปิดดู ▼</span>
+                    </summary>
+                    <div className="space-y-2 max-h-64 overflow-y-auto pr-1 mt-3 pt-3 border-t border-slate-100">
                       ${(detail.audit_logs || []).map(log => html`
                         <div key=${log.id} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
-                              <span className="px-2 py-0.5 rounded bg-navy-900 text-white text-[10px] font-bold">${log.action_type}</span>
                               <span className="font-bold text-slate-800">${log.actor_name}</span>
                               ${log.old_level && log.new_level && log.old_level !== log.new_level && html`
                                 <span className="px-2 py-0.5 rounded bg-red-100 text-red-800 font-bold">${log.old_level} → ${log.new_level}</span>
@@ -689,12 +839,79 @@
                         </div>
                       `)}
                     </div>
-                  </div>
+                  </details>
                 </div>
               `;
             })()}
           </div>
         </div>
+        `}
+
+        <!-- VISITOR STATS MODAL (OPENED ONLY WHEN OFFICER CLICKS THE SMALL BUTTON) -->
+        ${statsModalOpen && dash?.visit_stats && (() => {
+          const vs = dash.visit_stats;
+          return html`
+            <div id="officer-visitor-stats-modal" className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4" onClick=${() => setStatsModalOpen(false)}>
+              <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[88vh] overflow-y-auto p-6 shadow-2xl space-y-4" onClick=${e => e.stopPropagation()}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-extrabold text-navy-900">สถิติผู้เข้าชมและการใช้งานจริง (ประกอบรายงานนโยบาย)</h2>
+                    <p className="text-xs text-slate-500">ข้อมูล ณ วันที่ ${vs.as_of_th} · เก็บตั้งแต่ ${vs.first_visit_th} (นับเฉพาะการเข้าชมจริง)</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <a href="/api/officer/visits-export" className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+                      ดาวน์โหลด CSV (Excel)
+                    </a>
+                    <button onClick=${() => setStatsModalOpen(false)} className="p-2 rounded-lg hover:bg-slate-100 text-slate-500">
+                      <${Icon} name="x" className="w-5 h-5" />
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                  ${[
+                    { lbl: "ยอดสะสม", val: vs.total_visits, unit: "ครั้ง" },
+                    { lbl: "เดือนนี้", val: vs.monthly_visits, unit: "ครั้ง" },
+                    { lbl: "สัปดาห์นี้", val: vs.weekly_visits, unit: "ครั้ง" },
+                    { lbl: "วันนี้", val: vs.today_visits, unit: "ครั้ง" },
+                    { lbl: "ผู้เข้าชมไม่ซ้ำ", val: vs.unique_visitors, unit: "ราย" },
+                    { lbl: "ค้นหาคัดกรอง", val: vs.screenings_count, unit: "ครั้ง" },
+                    { lbl: "คำร้องในระบบ", val: vs.complaints_submitted, unit: "เรื่อง" },
+                  ].map(m => html`
+                    <div key=${m.lbl} className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-center">
+                      <div className="text-[11px] text-slate-500 font-semibold">${m.lbl}</div>
+                      <div className="text-2xl font-extrabold text-navy-900 mt-0.5">${Number(m.val || 0).toLocaleString("th-TH")}</div>
+                      <div className="text-[10px] text-slate-500">${m.unit}</div>
+                    </div>
+                  `)}
+                </div>
+                <div className="overflow-x-auto text-xs">
+                  <table className="w-full border-collapse text-left">
+                    <thead>
+                      <tr className="bg-slate-100 text-slate-700">
+                        <th className="border border-slate-200 px-2.5 py-1.5">วันที่</th>
+                        <th className="border border-slate-200 px-2.5 py-1.5">ยอดเข้าชม</th>
+                        <th className="border border-slate-200 px-2.5 py-1.5">ไม่ซ้ำ (ราย)</th>
+                        <th className="border border-slate-200 px-2.5 py-1.5">คัดกรองบริษัท</th>
+                        <th className="border border-slate-200 px-2.5 py-1.5">คำร้องที่ยื่น</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${(vs.recent_daily || []).map(d => html`
+                        <tr key=${d.date}>
+                          <td className="border border-slate-200 px-2.5 py-1.5">${d.date_th}</td>
+                          <td className="border border-slate-200 px-2.5 py-1.5 font-bold">${d.visits}</td>
+                          <td className="border border-slate-200 px-2.5 py-1.5">${d.unique_visitors}</td>
+                          <td className="border border-slate-200 px-2.5 py-1.5">${d.screenings}</td>
+                          <td className="border border-slate-200 px-2.5 py-1.5">${d.complaints}</td>
+                        </tr>
+                      `)}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          `;
+        })()}
       </div>
     `;
   };
