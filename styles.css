@@ -1,4 +1,4 @@
-/* Accessible Thai Civic Portal + Split 2-Tone Wizard + Executive Command Center */
+/* Accessible Thai Civic Portal · Risk-Based Legal Triage & Case Pack System */
 :root {
   --civic-primary: #02449B;
   --civic-primary-dark: #013478;
@@ -13,8 +13,8 @@ html, body {
   margin: 0;
   padding: 0;
   font-family: 'Sarabun', 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
-  font-size: 17px;
-  line-height: 1.65;
+  font-size: 16px;
+  line-height: 1.6;
   color: #1E293B;
 }
 
@@ -23,9 +23,8 @@ html, body {
   outline-offset: 2px;
 }
 
-/* Sticky Civic Navbar (Silver Entrance inspired, FPO 1359 Royal Blue) */
 .civic-nav-tab {
-  min-height: 58px;
+  min-height: 54px;
   border-bottom: 4px solid transparent;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
@@ -36,10 +35,9 @@ html, body {
   font-weight: 700;
 }
 
-/* Split 2-Tone Wizard Card */
 .wizard-card {
   border-radius: 22px;
-  box-shadow: 0 18px 44px rgba(2, 68, 155, 0.12);
+  box-shadow: 0 18px 44px rgba(2, 68, 155, 0.09);
   overflow: hidden;
   border: 1px solid var(--civic-border);
 }
@@ -47,20 +45,13 @@ html, body {
   background: linear-gradient(168deg, #02449B 0%, #0A1E44 100%);
 }
 
-/* Executive Dark-Glass Command Center Cards for Officer Dashboard */
 .exec-command-bar {
   background: radial-gradient(circle at 12% 18%, rgba(0, 113, 188, 0.35), transparent 45%),
               radial-gradient(circle at 88% 82%, rgba(217, 119, 6, 0.22), transparent 45%),
               linear-gradient(135deg, #0D1730 0%, #16254C 100%);
 }
-.exec-kpi-card {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(10px);
-  border-radius: 20px;
-}
 
-/* Thailand SVG Map polish */
+/* Thailand SVG Map Styling */
 .map-svg {
   width: 100%;
   max-width: 280px;
@@ -68,53 +59,69 @@ html, body {
   display: block;
   margin: 0 auto;
 }
+.thailand-land {
+  stroke: #94A3B8;
+  stroke-width: 1.1;
+}
+.sea-label {
+  fill: #94A3B8;
+  font-size: 9px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.prov-dot {
+  fill: #CBD5E1;
+  stroke: #FFFFFF;
+  stroke-width: 1;
+  cursor: pointer;
+  transition: fill 0.12s ease, r 0.12s ease;
+}
+.prov-dot:hover {
+  fill: #02449B;
+}
+.prov-dot.pilot {
+  fill: #0EA5E9;
+}
+.prov-dot.selected {
+  fill: #DC2626;
+  stroke: #FFFFFF;
+  stroke-width: 1.8;
+}
+.prov-pulse {
+  fill: rgba(220, 38, 38, 0.18);
+  pointer-events: none;
+}
 .map-tooltip {
   position: absolute;
   pointer-events: none;
   background: #0D1730;
   color: #FFFFFF;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
-  padding: 6px 12px;
-  border-radius: 10px;
+  padding: 5px 10px;
+  border-radius: 8px;
   box-shadow: 0 8px 20px rgba(13, 23, 48, 0.28);
-  opacity: 0;
-  transform: translate(-50%, -120%);
-  transition: opacity 0.12s ease;
+  display: none;
   z-index: 30;
   white-space: nowrap;
 }
-.map-tooltip.visible { opacity: 1; }
 
-.province-dot {
-  cursor: pointer;
-  transition: r 0.12s ease, opacity 0.12s ease;
+@keyframes pulseBadge {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.72; }
 }
-.province-dot:hover { opacity: 1; }
-
-/* Pulsing NEW alert badge */
-@keyframes pulseNewBadge {
-  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35); }
-  50% { transform: scale(1.06); box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.08); }
-}
-.badge-new-alert {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px 9px;
-  border-radius: 9999px;
-  background: linear-gradient(135deg, #EF4444, #DC2626);
-  color: #FFFFFF;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  animation: pulseNewBadge 1.8s infinite;
+.sla-urgent-pulse {
+  animation: pulseBadge 1.6s infinite;
 }
 
-@keyframes pulseListening {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
-  50% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
-}
-.stt-listening {
-  animation: pulseListening 1.4s infinite;
+pre.json-box {
+  background: #0F172A;
+  color: #E2E8F0;
+  padding: 14px;
+  border-radius: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-x: auto;
+  margin: 0;
 }
