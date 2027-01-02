@@ -167,3 +167,14 @@ pre.json-box {
     text-align: right;
   }
 }
+
+/* Clean print-only layout for Citizen Step 4 Review Document */
+@media print {
+  header, footer, nav, aside, .no-print { display: none !important; }
+  body { background: #FFFFFF !important; }
+  #citizen-review-document {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+}
